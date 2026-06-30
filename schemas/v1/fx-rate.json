@@ -1,0 +1,183 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.aedp.io/v1/fx-rate.json",
+  "title": "AEDP FX Rate",
+  "description": "A foreign exchange rate record between two currencies. AEDP uses FX rates to normalize all monetary values across African markets to USD and to each other. All 7+ African market currencies are covered. Rates are sourced from central banks (authoritative, daily) and market rates (real-time, where available).",
+  "type": "object",
+  "required": [
+    "base_currency",
+    "quote_currency",
+    "rate_type",
+    "timestamp",
+    "rate",
+    "aedp_quality_score",
+    "source",
+    "aedp_ingested_at"
+  ],
+  "properties": {
+    "base_currency": {
+      "type": "string",
+      "description": "ISO 4217 currency code of the base currency (1 unit of base = rate units of quote). AEDP uses USD as the common base for cross-currency comparisons.",
+      "pattern": "^[A-Z]{3}$",
+      "examples": ["USD", "ZAR", "NGN", "EGP", "KES", "XOF", "MAD", "TZS", "BWP", "GHS"]
+    },
+    "quote_currency": {
+      "type": "string",
+      "description": "ISO 4217 currency code of the quote currency. 1 base = rate × quote.",
+      "pattern": "^[A-Z]{3}$",
+      "examples": ["USD", "ZAR", "NGN", "EGP", "KES", "XOF", "MAD", "TZS", "BWP", "GHS"]
+    },
+    "rate_type": {
+      "type": "string",
+      "description": "Classification of the rate source.",
+      "enum": [
+        "central_bank",
+        "market_interbank",
+        "market_retail",
+        "parallel",
+        "aedp_derived"
+      ]
+    },
+    "timestamp": {
+      "type": "string",
+      "description": "For daily central bank rates: the rate date (YYYY-MM-DD). For intraday/real-time rates: ISO 8601 datetime with UTC offset.",
+      "examples": ["2025-06-30", "2025-06-30T09:00:00Z"]
+    },
+    "rate": {
+      "type": "number",
+      "description": "The exchange rate: 1 unit of base_currency = rate units of quote_currency.",
+      "exclusiveMinimum": 0
+    },
+    "open": {
+      "type": ["number", "null"],
+      "description": "Opening rate for the period (daily or intraday bar). Null for tick/spot records.",
+      "exclusiveMinimum": 0
+    },
+    "high": {
+      "type": ["number", "null"],
+      "description": "Highest rate during the period.",
+      "exclusiveMinimum": 0
+    },
+    "low": {
+      "type": ["number", "null"],
+      "description": "Lowest rate during the period.",
+      "exclusiveMinimum": 0
+    },
+    "inverse_rate": {
+      "type": ["number", "null"],
+      "description": "Inverse of rate: 1 unit of quote_currency = inverse_rate units of base_currency. Derived: 1 / rate.",
+      "exclusiveMinimum": 0
+    },
+    "mid_rate": {
+      "type": ["number", "null"],
+      "description": "Mid-point between bid and ask rates, when bid/ask are available.",
+      "exclusiveMinimum": 0
+    },
+    "bid_rate": {
+      "type": ["number", "null"],
+      "description": "Rate at which the market maker buys the base currency.",
+      "exclusiveMinimum": 0
+    },
+    "ask_rate": {
+      "type": ["number", "null"],
+      "description": "Rate at which the market maker sells the base currency.",
+      "exclusiveMinimum": 0
+    },
+    "spread_pct": {
+      "type": ["number", "null"],
+      "description": "Bid-ask spread as a percentage of mid rate. Derived: ((ask_rate - bid_rate) / mid_rate) × 100.",
+      "minimum": 0
+    },
+    "is_official": {
+      "type": "boolean",
+      "description": "True if this is the official central bank rate for the date. False for market/interbank rates.",
+      "default": false
+    },
+    "source_institution": {
+      "type": ["string", "null"],
+      "description": "Name of the institution that published this rate.",
+      "examples": [
+        "South African Reserve Bank",
+        "Central Bank of Nigeria",
+        "Central Bank of Egypt",
+        "Central Bank of Kenya",
+        "Banque Centrale des États de l'Afrique de l'Ouest",
+        "Bank Al-Maghrib"
+      ]
+    },
+    "aedp_quality_score": {
+      "type": "number",
+      "description": "Data quality score. 0.0–1.0. Central bank official rates typically score 0.95+.",
+      "minimum": 0.0,
+      "maximum": 1.0
+    },
+    "source": {
+      "type": "string",
+      "description": "Identifier of the data source.",
+      "examples": [
+        "sarb_daily_rates",
+        "cbn_official_rate",
+        "cbe_daily_rate",
+        "cbk_indicative_rate",
+        "bceao_daily",
+        "openexchangerates_api",
+        "exchangerate_api"
+      ]
+    },
+    "source_timestamp": {
+      "type": ["string", "null"],
+      "description": "Timestamp as reported by the source. ISO 8601 with timezone.",
+      "format": "date-time"
+    },
+    "aedp_ingested_at": {
+      "type": "string",
+      "description": "UTC timestamp when AEDP ingested this record.",
+      "format": "date-time"
+    }
+  },
+  "additionalProperties": false,
+  "examples": [
+    {
+      "base_currency": "USD",
+      "quote_currency": "ZAR",
+      "rate_type": "central_bank",
+      "timestamp": "2025-06-30",
+      "rate": 18.42,
+      "open": 18.38,
+      "high": 18.51,
+      "low": 18.35,
+      "inverse_rate": 0.054289,
+      "mid_rate": null,
+      "bid_rate": null,
+      "ask_rate": null,
+      "spread_pct": null,
+      "is_official": true,
+      "source_institution": "South African Reserve Bank",
+      "aedp_quality_score": 0.99,
+      "source": "sarb_daily_rates",
+      "source_timestamp": "2025-06-30T17:00:00+02:00",
+      "aedp_ingested_at": "2025-06-30T18:00:00Z"
+    },
+    {
+      "base_currency": "USD",
+      "quote_currency": "NGN",
+      "rate_type": "central_bank",
+      "timestamp": "2025-06-30",
+      "rate": 1598.50,
+      "open": 1595.00,
+      "high": 1602.00,
+      "low": 1593.00,
+      "inverse_rate": 0.000626,
+      "mid_rate": null,
+      "bid_rate": null,
+      "ask_rate": null,
+      "spread_pct": null,
+      "is_official": true,
+      "source_institution": "Central Bank of Nigeria",
+      "aedp_quality_score": 0.98,
+      "source": "cbn_official_rate",
+      "source_timestamp": "2025-06-30T16:00:00+01:00",
+      "aedp_ingested_at": "2025-06-30T17:15:00Z"
+    }
+  ]
+}

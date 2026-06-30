@@ -1,0 +1,293 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.aedp.io/v1/corporate-action.json",
+  "title": "AEDP Corporate Action",
+  "description": "An event that affects the economic or structural terms of a listed instrument. Covers all action types that impact pricing, ownership, or instrument identity. The details object is polymorphic based on action_type — each type has its own required fields documented in the $defs section.",
+  "type": "object",
+  "required": [
+    "aedp_action_id",
+    "aedp_instrument_id",
+    "exchange_code",
+    "action_type",
+    "status",
+    "announcement_date",
+    "details",
+    "aedp_quality_score",
+    "source",
+    "aedp_ingested_at"
+  ],
+  "properties": {
+    "aedp_action_id": {
+      "type": "string",
+      "description": "AEDP canonical identifier for this corporate action event. Format: CA-{EXCHANGE}-{YYYYMMDD}-{6 char hash}.",
+      "pattern": "^CA-[A-Z]{2,6}-[0-9]{8}-[A-Z0-9]{6}$",
+      "examples": ["CA-JSE-20250615-A3F9C1", "CA-NGX-20250601-B2E8D7"]
+    },
+    "aedp_instrument_id": {
+      "type": "string",
+      "description": "AEDP instrument ID of the affected instrument. References instrument.json.",
+      "pattern": "^[A-Z]{2,6}:[A-Z0-9]{1,20}$"
+    },
+    "exchange_code": {
+      "type": "string",
+      "description": "AEDP exchange code where the action was announced."
+    },
+    "action_type": {
+      "type": "string",
+      "description": "Classification of the corporate action.",
+      "enum": [
+        "cash_dividend",
+        "special_dividend",
+        "stock_dividend",
+        "bonus_issue",
+        "stock_split",
+        "consolidation",
+        "rights_issue",
+        "open_offer",
+        "merger",
+        "acquisition",
+        "scheme_of_arrangement",
+        "spinoff",
+        "demerger",
+        "delisting_voluntary",
+        "delisting_involuntary",
+        "name_change",
+        "ticker_change",
+        "suspension",
+        "reinstatement",
+        "capital_reduction",
+        "buyback",
+        "ipo",
+        "secondary_offering"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "description": "Lifecycle status of the corporate action.",
+      "enum": [
+        "announced",
+        "confirmed",
+        "ex_date_passed",
+        "record_date_passed",
+        "payment_pending",
+        "completed",
+        "cancelled",
+        "lapsed"
+      ]
+    },
+    "announcement_date": {
+      "type": "string",
+      "description": "Date the action was formally announced to the market. ISO 8601 date (YYYY-MM-DD).",
+      "format": "date"
+    },
+    "ex_date": {
+      "type": ["string", "null"],
+      "description": "Ex-date: the first day on which buyers of the instrument will NOT be entitled to the benefit of this action. ISO 8601 date.",
+      "format": "date"
+    },
+    "record_date": {
+      "type": ["string", "null"],
+      "description": "Record date: the date on which shareholders must be registered to receive the action benefit. ISO 8601 date.",
+      "format": "date"
+    },
+    "payment_date": {
+      "type": ["string", "null"],
+      "description": "Date on which the benefit (cash, shares) is distributed to eligible shareholders. ISO 8601 date.",
+      "format": "date"
+    },
+    "effective_date": {
+      "type": ["string", "null"],
+      "description": "Date the action becomes effective (e.g. split ratio applies, new name registered). ISO 8601 date.",
+      "format": "date"
+    },
+    "details": {
+      "type": "object",
+      "description": "Action-type-specific details. The required fields within this object depend on action_type. See $defs below for per-type detail schemas.",
+      "minProperties": 1
+    },
+    "price_adjustment": {
+      "type": "object",
+      "description": "Price adjustment factor computed by AEDP for this action, used to build adjusted price series.",
+      "properties": {
+        "factor": {
+          "type": ["number", "null"],
+          "description": "Multiplicative factor to apply to historical prices. adjusted_price = historical_price × factor. E.g. a 2-for-1 split produces factor = 0.5.",
+          "exclusiveMinimum": 0
+        },
+        "method": {
+          "type": ["string", "null"],
+          "description": "Method used to compute the factor.",
+          "enum": ["split_ratio", "dividend_yield", "rights_formula", "manual", null]
+        },
+        "computed_at": {
+          "type": ["string", "null"],
+          "format": "date-time"
+        }
+      }
+    },
+    "source": {
+      "type": "string",
+      "description": "Data source identifier.",
+      "examples": ["jse_sens", "ngx_company_announcement", "egx_disclosure", "nse_regulatory_filing"]
+    },
+    "source_reference": {
+      "type": ["string", "null"],
+      "description": "URL or document ID of the original source announcement."
+    },
+    "narrative": {
+      "type": ["string", "null"],
+      "description": "Free-text description or summary of the announcement, extracted or summarised from the source document."
+    },
+    "aedp_quality_score": {
+      "type": "number",
+      "description": "Data quality score for this record. 0.0–1.0.",
+      "minimum": 0.0,
+      "maximum": 1.0
+    },
+    "aedp_ingested_at": {
+      "type": "string",
+      "description": "UTC timestamp when AEDP ingested this record.",
+      "format": "date-time"
+    },
+    "aedp_updated_at": {
+      "type": "string",
+      "description": "UTC timestamp of last update to this record.",
+      "format": "date-time"
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "CashDividendDetails": {
+      "description": "Details for action_type: cash_dividend or special_dividend",
+      "type": "object",
+      "required": ["gross_amount_per_share", "currency"],
+      "properties": {
+        "gross_amount_per_share": { "type": "number", "minimum": 0 },
+        "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+        "withholding_tax_rate_pct": { "type": ["number", "null"], "minimum": 0, "maximum": 100 },
+        "net_amount_per_share": { "type": ["number", "null"], "minimum": 0 },
+        "dividend_type": {
+          "type": ["string", "null"],
+          "enum": ["ordinary", "special", "final", "interim", "scrip_alternative", null]
+        },
+        "shares_qualifying": { "type": ["string", "null"], "description": "Class of shares qualifying for this dividend." }
+      }
+    },
+    "StockSplitDetails": {
+      "description": "Details for action_type: stock_split or consolidation",
+      "type": "object",
+      "required": ["ratio_new", "ratio_old"],
+      "properties": {
+        "ratio_new": { "type": "integer", "minimum": 1, "description": "Number of new shares per ratio_old shares. E.g. 2-for-1 split: ratio_new=2, ratio_old=1." },
+        "ratio_old": { "type": "integer", "minimum": 1 },
+        "price_adjustment_factor": { "type": ["number", "null"], "description": "Derived: ratio_old / ratio_new." }
+      }
+    },
+    "RightsIssueDetails": {
+      "description": "Details for action_type: rights_issue or open_offer",
+      "type": "object",
+      "required": ["subscription_price", "currency", "ratio_new", "ratio_held"],
+      "properties": {
+        "subscription_price": { "type": "number", "minimum": 0 },
+        "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+        "ratio_new": { "type": "integer", "minimum": 1, "description": "New shares offered per ratio_held existing shares." },
+        "ratio_held": { "type": "integer", "minimum": 1 },
+        "renounceable": { "type": ["boolean", "null"], "description": "Whether the rights are renounceable (tradeable)." },
+        "underwriter": { "type": ["string", "null"] },
+        "proceeds_use": { "type": ["string", "null"] }
+      }
+    },
+    "MergerAcquisitionDetails": {
+      "description": "Details for action_type: merger, acquisition, or scheme_of_arrangement",
+      "type": "object",
+      "properties": {
+        "acquirer_aedp_entity_id": { "type": ["string", "null"], "pattern": "^AEDP-ENT-[A-Z0-9]{8}$" },
+        "acquirer_name": { "type": ["string", "null"] },
+        "consideration_type": {
+          "type": ["string", "null"],
+          "enum": ["cash", "shares", "cash_and_shares", "mixed", null]
+        },
+        "cash_consideration_per_share": { "type": ["number", "null"], "minimum": 0 },
+        "cash_currency": { "type": ["string", "null"], "pattern": "^[A-Z]{3}$" },
+        "share_exchange_ratio": { "type": ["string", "null"], "description": "e.g. '0.75 acquirer shares per target share'" },
+        "offer_premium_pct": { "type": ["number", "null"], "description": "Premium over the undisturbed price, as a percentage." },
+        "scheme_type": { "type": ["string", "null"], "enum": ["takeover", "scheme_of_arrangement", "merger", null] }
+      }
+    },
+    "SpinoffDetails": {
+      "description": "Details for action_type: spinoff or demerger",
+      "type": "object",
+      "properties": {
+        "new_entity_name": { "type": ["string", "null"] },
+        "new_aedp_instrument_id": { "type": ["string", "null"], "description": "AEDP instrument ID assigned to the new listed entity, once known." },
+        "ratio_new": { "type": ["integer", "null"] },
+        "ratio_held": { "type": ["integer", "null"] }
+      }
+    },
+    "NameChangeDetails": {
+      "description": "Details for action_type: name_change",
+      "type": "object",
+      "required": ["old_name", "new_name"],
+      "properties": {
+        "old_name": { "type": "string" },
+        "new_name": { "type": "string" }
+      }
+    },
+    "TickerChangeDetails": {
+      "description": "Details for action_type: ticker_change",
+      "type": "object",
+      "required": ["old_ticker", "new_ticker"],
+      "properties": {
+        "old_ticker": { "type": "string" },
+        "new_ticker": { "type": "string" },
+        "old_aedp_instrument_id": { "type": "string" },
+        "new_aedp_instrument_id": { "type": "string" }
+      }
+    },
+    "SuspensionDetails": {
+      "description": "Details for action_type: suspension or reinstatement",
+      "type": "object",
+      "properties": {
+        "reason": { "type": ["string", "null"] },
+        "suspended_by": {
+          "type": ["string", "null"],
+          "enum": ["exchange", "regulator", "company_request", null]
+        },
+        "expected_reinstatement_date": { "type": ["string", "null"], "format": "date" }
+      }
+    }
+  },
+  "examples": [
+    {
+      "aedp_action_id": "CA-JSE-20250612-D9A2B1",
+      "aedp_instrument_id": "JSE:NPN",
+      "exchange_code": "JSE",
+      "action_type": "cash_dividend",
+      "status": "completed",
+      "announcement_date": "2025-06-12",
+      "ex_date": "2025-07-03",
+      "record_date": "2025-07-04",
+      "payment_date": "2025-07-14",
+      "effective_date": null,
+      "details": {
+        "gross_amount_per_share": 12.50,
+        "currency": "ZAR",
+        "withholding_tax_rate_pct": 20.0,
+        "net_amount_per_share": 10.00,
+        "dividend_type": "final",
+        "shares_qualifying": "N ordinary shares"
+      },
+      "price_adjustment": {
+        "factor": 0.9982,
+        "method": "dividend_yield",
+        "computed_at": "2025-07-02T22:00:00Z"
+      },
+      "source": "jse_sens",
+      "source_reference": "https://www.jse.co.za/news/sens/NPN20250612",
+      "narrative": "Naspers declares final dividend of ZAR 12.50 per N ordinary share for the year ended March 2025.",
+      "aedp_quality_score": 0.99,
+      "aedp_ingested_at": "2025-06-12T09:45:00Z",
+      "aedp_updated_at": "2025-07-14T12:00:00Z"
+    }
+  ]
+}

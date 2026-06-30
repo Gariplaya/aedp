@@ -1,0 +1,211 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.aedp.io/v1/exchange-codes.json",
+  "title": "AEDP Exchange Reference",
+  "description": "Canonical exchange codes and metadata for all exchanges supported by AEDP. Uses ISO 10383 MIC codes where available.",
+  "type": "object",
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "exchanges": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/Exchange" }
+    }
+  },
+  "required": ["schema_version", "exchanges"],
+  "$defs": {
+    "Exchange": {
+      "type": "object",
+      "properties": {
+        "aedp_exchange_code": {
+          "type": "string",
+          "description": "AEDP canonical short code used in all schemas and API paths",
+          "examples": ["JSE", "NGX", "EGX", "NSE", "BRVM", "CSE", "DSE"]
+        },
+        "mic": {
+          "type": "string",
+          "description": "ISO 10383 Market Identifier Code (4-character)",
+          "pattern": "^[A-Z]{4}$"
+        },
+        "full_name": { "type": "string" },
+        "country": {
+          "type": "string",
+          "description": "ISO 3166-1 alpha-2 country code of the exchange's primary domicile"
+        },
+        "countries_covered": {
+          "type": "array",
+          "description": "For regional exchanges (e.g. BRVM), all countries covered",
+          "items": { "type": "string" }
+        },
+        "currency": {
+          "type": "string",
+          "description": "Primary trading currency (ISO 4217)"
+        },
+        "timezone": {
+          "type": "string",
+          "description": "IANA timezone name",
+          "examples": ["Africa/Johannesburg", "Africa/Lagos", "Africa/Cairo"]
+        },
+        "trading_hours": {
+          "type": "object",
+          "properties": {
+            "open": { "type": "string", "description": "Local time HH:MM" },
+            "close": { "type": "string", "description": "Local time HH:MM" },
+            "pre_market_open": { "type": ["string", "null"] },
+            "post_market_close": { "type": ["string", "null"] }
+          },
+          "required": ["open", "close"]
+        },
+        "settlement_cycle": {
+          "type": "string",
+          "description": "Standard settlement period",
+          "enum": ["T+1", "T+2", "T+3", "T+5"]
+        },
+        "aelp_phase": {
+          "type": ["integer", "null"],
+          "description": "AELP linkage phase in which this exchange was onboarded (null if not yet onboarded)",
+          "enum": [1, 2, 3, null]
+        },
+        "website": { "type": "string", "format": "uri" },
+        "data_portal": {
+          "type": ["string", "null"],
+          "format": "uri",
+          "description": "URL for the exchange's public market data portal"
+        }
+      },
+      "required": ["aedp_exchange_code", "mic", "full_name", "country", "currency", "timezone", "settlement_cycle"]
+    }
+  },
+  "examples": [
+    {
+      "schema_version": "1.0.0",
+      "exchanges": [
+        {
+          "aedp_exchange_code": "JSE",
+          "mic": "XJSE",
+          "full_name": "Johannesburg Stock Exchange",
+          "country": "ZA",
+          "countries_covered": ["ZA"],
+          "currency": "ZAR",
+          "timezone": "Africa/Johannesburg",
+          "trading_hours": { "open": "09:00", "close": "17:00", "pre_market_open": "08:30", "post_market_close": null },
+          "settlement_cycle": "T+3",
+          "aelp_phase": 1,
+          "website": "https://www.jse.co.za",
+          "data_portal": "https://www.jse.co.za/services/market-data"
+        },
+        {
+          "aedp_exchange_code": "NGX",
+          "mic": "XNGM",
+          "full_name": "Nigerian Exchange Limited",
+          "country": "NG",
+          "countries_covered": ["NG"],
+          "currency": "NGN",
+          "timezone": "Africa/Lagos",
+          "trading_hours": { "open": "10:00", "close": "14:30", "pre_market_open": null, "post_market_close": null },
+          "settlement_cycle": "T+3",
+          "aelp_phase": 1,
+          "website": "https://ngxgroup.com",
+          "data_portal": "https://ngxgroup.com/exchange/trade/market-statistics"
+        },
+        {
+          "aedp_exchange_code": "EGX",
+          "mic": "XCAI",
+          "full_name": "Egyptian Exchange",
+          "country": "EG",
+          "countries_covered": ["EG"],
+          "currency": "EGP",
+          "timezone": "Africa/Cairo",
+          "trading_hours": { "open": "10:00", "close": "14:30", "pre_market_open": null, "post_market_close": null },
+          "settlement_cycle": "T+2",
+          "aelp_phase": 1,
+          "website": "https://www.egx.com.eg",
+          "data_portal": "https://www.egx.com.eg/en/homePage.aspx"
+        },
+        {
+          "aedp_exchange_code": "NSE",
+          "mic": "XNAI",
+          "full_name": "Nairobi Securities Exchange",
+          "country": "KE",
+          "countries_covered": ["KE"],
+          "currency": "KES",
+          "timezone": "Africa/Nairobi",
+          "trading_hours": { "open": "09:30", "close": "15:00", "pre_market_open": null, "post_market_close": null },
+          "settlement_cycle": "T+3",
+          "aelp_phase": 1,
+          "website": "https://www.nse.co.ke",
+          "data_portal": "https://www.nse.co.ke/market-statistics"
+        },
+        {
+          "aedp_exchange_code": "BRVM",
+          "mic": "XBRV",
+          "full_name": "Bourse Régionale des Valeurs Mobilières",
+          "country": "CI",
+          "countries_covered": ["BJ", "BF", "CI", "GW", "ML", "NE", "SN", "TG"],
+          "currency": "XOF",
+          "timezone": "Africa/Abidjan",
+          "trading_hours": { "open": "09:00", "close": "15:00", "pre_market_open": null, "post_market_close": null },
+          "settlement_cycle": "T+3",
+          "aelp_phase": 1,
+          "website": "https://www.brvm.org",
+          "data_portal": "https://www.brvm.org/en/courses/0/all"
+        },
+        {
+          "aedp_exchange_code": "BVC",
+          "mic": "XCAS",
+          "full_name": "Bourse de Casablanca",
+          "country": "MA",
+          "countries_covered": ["MA"],
+          "currency": "MAD",
+          "timezone": "Africa/Casablanca",
+          "trading_hours": { "open": "09:30", "close": "15:30", "pre_market_open": null, "post_market_close": null },
+          "settlement_cycle": "T+3",
+          "aelp_phase": 1,
+          "website": "https://www.casablanca-bourse.com",
+          "data_portal": "https://www.casablanca-bourse.com/bourseweb/Cours.aspx"
+        },
+        {
+          "aedp_exchange_code": "DSE",
+          "mic": "XDAR",
+          "full_name": "Dar es Salaam Stock Exchange",
+          "country": "TZ",
+          "countries_covered": ["TZ"],
+          "currency": "TZS",
+          "timezone": "Africa/Dar_es_Salaam",
+          "trading_hours": { "open": "10:00", "close": "13:00", "pre_market_open": null, "post_market_close": null },
+          "settlement_cycle": "T+3",
+          "aelp_phase": null,
+          "website": "https://www.dse.co.tz",
+          "data_portal": "https://www.dse.co.tz/market-data"
+        },
+        {
+          "aedp_exchange_code": "BSE",
+          "mic": "XBOT",
+          "full_name": "Botswana Stock Exchange",
+          "country": "BW",
+          "countries_covered": ["BW"],
+          "currency": "BWP",
+          "timezone": "Africa/Gaborone",
+          "trading_hours": { "open": "09:00", "close": "17:00", "pre_market_open": null, "post_market_close": null },
+          "settlement_cycle": "T+3",
+          "aelp_phase": 2,
+          "website": "https://www.bse.co.bw",
+          "data_portal": "https://www.bse.co.bw/trading/market-statistics"
+        },
+        {
+          "aedp_exchange_code": "GSE",
+          "mic": "XGHA",
+          "full_name": "Ghana Stock Exchange",
+          "country": "GH",
+          "countries_covered": ["GH"],
+          "currency": "GHS",
+          "timezone": "Africa/Accra",
+          "trading_hours": { "open": "09:30", "close": "15:00", "pre_market_open": null, "post_market_close": null },
+          "settlement_cycle": "T+3",
+          "aelp_phase": 2,
+          "website": "https://www.gse.com.gh",
+          "data_portal": "https://www.gse.com.gh/market-data"
+        }
+      ]
+    }
+  ]
+}

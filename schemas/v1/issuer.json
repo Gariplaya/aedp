@@ -1,0 +1,212 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.aedp.io/v1/issuer.json",
+  "title": "AEDP Issuer",
+  "description": "A company or legal entity that has issued one or more instruments listed on an African exchange. The issuer is the canonical entity record; instruments reference the issuer. A single issuer may have multiple instruments (e.g. ordinary shares, preference shares, bonds) across multiple exchanges.",
+  "type": "object",
+  "required": [
+    "aedp_entity_id",
+    "legal_name",
+    "country_of_incorporation",
+    "exchange_listings",
+    "aedp_quality_score",
+    "source",
+    "aedp_ingested_at"
+  ],
+  "properties": {
+    "aedp_entity_id": {
+      "type": "string",
+      "description": "AEDP canonical entity identifier. Stable across name changes. Format: AEDP-ENT-{8 alphanumeric chars}.",
+      "pattern": "^AEDP-ENT-[A-Z0-9]{8}$",
+      "examples": ["AEDP-ENT-NAS00001", "AEDP-ENT-GTB00001"]
+    },
+    "legal_name": {
+      "type": "string",
+      "description": "Full registered legal name of the entity."
+    },
+    "trade_name": {
+      "type": ["string", "null"],
+      "description": "Common trading name or brand name if different from legal name."
+    },
+    "former_names": {
+      "type": "array",
+      "description": "Historical legal names with effective dates, most recent first.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "effective_from": { "type": "string", "format": "date" },
+          "effective_to": { "type": "string", "format": "date" }
+        },
+        "required": ["name", "effective_from"]
+      }
+    },
+    "country_of_incorporation": {
+      "type": "string",
+      "description": "ISO 3166-1 alpha-2 code of the country where the entity is legally incorporated.",
+      "pattern": "^[A-Z]{2}$"
+    },
+    "country_of_operations": {
+      "type": ["string", "null"],
+      "description": "ISO 3166-1 alpha-2 code of the primary country of operations if different from country of incorporation.",
+      "pattern": "^[A-Z]{2}$"
+    },
+    "countries_of_operation": {
+      "type": "array",
+      "description": "All countries where the entity has significant operations.",
+      "items": { "type": "string", "pattern": "^[A-Z]{2}$" }
+    },
+    "lei": {
+      "type": ["string", "null"],
+      "description": "Legal Entity Identifier (ISO 17442). 20 character alphanumeric. Sourced from GLEIF. Null if not registered.",
+      "pattern": "^[A-Z0-9]{18}[0-9]{2}$"
+    },
+    "registration_number": {
+      "type": ["string", "null"],
+      "description": "Company registration number as issued by the relevant company registry."
+    },
+    "sector_code": {
+      "type": ["string", "null"],
+      "description": "Primary AEDP sector taxonomy code. References sector-taxonomy.json.",
+      "examples": ["FINANCIALS.BANKING.COMMERCIAL", "MATERIALS.MINING.GOLD"]
+    },
+    "description": {
+      "type": ["string", "null"],
+      "description": "Short plain-language description of the entity's principal business activity."
+    },
+    "website": {
+      "type": ["string", "null"],
+      "format": "uri"
+    },
+    "founded_year": {
+      "type": ["integer", "null"],
+      "description": "Year the entity was founded.",
+      "minimum": 1800,
+      "maximum": 2100
+    },
+    "employee_count": {
+      "type": ["integer", "null"],
+      "description": "Approximate number of employees as of the last reported period.",
+      "minimum": 0
+    },
+    "exchange_listings": {
+      "type": "array",
+      "description": "All exchange listings for this issuer. An issuer with instruments on multiple exchanges will have multiple entries.",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "exchange_code": {
+            "type": "string",
+            "description": "AEDP exchange code."
+          },
+          "aedp_instrument_ids": {
+            "type": "array",
+            "description": "All AEDP instrument IDs for this issuer on this exchange.",
+            "items": { "type": "string", "pattern": "^[A-Z]{2,6}:[A-Z0-9]{1,20}$" },
+            "minItems": 1
+          },
+          "primary_instrument_id": {
+            "type": "string",
+            "description": "The primary or most liquid instrument for this issuer on this exchange (usually ordinary shares).",
+            "pattern": "^[A-Z]{2,6}:[A-Z0-9]{1,20}$"
+          },
+          "listing_status": {
+            "type": "string",
+            "enum": ["active", "suspended", "delisted"],
+            "description": "Current listing status on this exchange."
+          }
+        },
+        "required": ["exchange_code", "aedp_instrument_ids", "primary_instrument_id", "listing_status"]
+      }
+    },
+    "corporate_actions_summary": {
+      "type": "object",
+      "description": "Summary counts of key corporate events — informational only; full detail is in corporate-action records.",
+      "properties": {
+        "total_dividends_paid": { "type": ["integer", "null"] },
+        "last_dividend_date": { "type": ["string", "null"], "format": "date" },
+        "ipo_date": { "type": ["string", "null"], "format": "date" },
+        "total_splits": { "type": ["integer", "null"] }
+      }
+    },
+    "esg_summary": {
+      "type": "object",
+      "description": "Snapshot of ESG scores — informational; full detail in the ESG data type.",
+      "properties": {
+        "overall_score": { "type": ["number", "null"], "minimum": 0, "maximum": 100 },
+        "environmental_score": { "type": ["number", "null"], "minimum": 0, "maximum": 100 },
+        "social_score": { "type": ["number", "null"], "minimum": 0, "maximum": 100 },
+        "governance_score": { "type": ["number", "null"], "minimum": 0, "maximum": 100 },
+        "score_date": { "type": ["string", "null"], "format": "date" },
+        "score_source": { "type": ["string", "null"] }
+      }
+    },
+    "aedp_quality_score": {
+      "type": "number",
+      "description": "Data completeness and confidence score for this issuer record. 0.0–1.0.",
+      "minimum": 0.0,
+      "maximum": 1.0
+    },
+    "source": {
+      "type": "string",
+      "description": "Primary data source for this issuer record.",
+      "examples": ["jse_public_register", "gleif_lei", "ngx_company_directory", "manual_entry"]
+    },
+    "aedp_ingested_at": {
+      "type": "string",
+      "description": "UTC timestamp when AEDP first ingested this issuer.",
+      "format": "date-time"
+    },
+    "aedp_updated_at": {
+      "type": "string",
+      "description": "UTC timestamp of the last update to this record.",
+      "format": "date-time"
+    }
+  },
+  "additionalProperties": false,
+  "examples": [
+    {
+      "aedp_entity_id": "AEDP-ENT-NAS00001",
+      "legal_name": "Naspers Limited",
+      "trade_name": "Naspers",
+      "former_names": [],
+      "country_of_incorporation": "ZA",
+      "country_of_operations": "ZA",
+      "countries_of_operation": ["ZA", "NL", "CN", "IN", "BR"],
+      "lei": "378900FCF42038410E36",
+      "registration_number": "1925/001431/06",
+      "sector_code": "CONSUMER_DISCRETIONARY.MEDIA.BROADCASTING",
+      "description": "Global consumer internet group and one of the largest technology investors in the world, with a primary listing on the JSE.",
+      "website": "https://www.naspers.com",
+      "founded_year": 1915,
+      "employee_count": 36000,
+      "exchange_listings": [
+        {
+          "exchange_code": "JSE",
+          "aedp_instrument_ids": ["JSE:NPN", "JSE:NPO"],
+          "primary_instrument_id": "JSE:NPN",
+          "listing_status": "active"
+        }
+      ],
+      "corporate_actions_summary": {
+        "total_dividends_paid": 18,
+        "last_dividend_date": "2024-09-13",
+        "ipo_date": "1994-11-03",
+        "total_splits": 2
+      },
+      "esg_summary": {
+        "overall_score": 68.4,
+        "environmental_score": 61.2,
+        "social_score": 72.1,
+        "governance_score": 71.9,
+        "score_date": "2024-12-31",
+        "score_source": "aedp_derived"
+      },
+      "aedp_quality_score": 0.95,
+      "source": "jse_public_register",
+      "aedp_ingested_at": "2025-01-01T00:00:00Z",
+      "aedp_updated_at": "2025-06-30T03:15:00Z"
+    }
+  ]
+}

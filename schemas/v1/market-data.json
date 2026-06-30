@@ -1,0 +1,219 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.aedp.io/v1/market-data.json",
+  "title": "AEDP Market Data",
+  "description": "A price record for an instrument on an exchange. Covers end-of-day (EOD), intraday bar, and tick-level data. The data_type field distinguishes between these. All monetary values are in the instrument's listed_currency. USD equivalent fields are derived by AEDP using the FX rate record nearest to the record's timestamp.",
+  "type": "object",
+  "required": [
+    "aedp_instrument_id",
+    "exchange_code",
+    "data_type",
+    "timestamp",
+    "close",
+    "currency",
+    "aedp_quality_score",
+    "source",
+    "aedp_ingested_at"
+  ],
+  "properties": {
+    "aedp_instrument_id": {
+      "type": "string",
+      "description": "AEDP canonical instrument ID. References instrument.json.",
+      "pattern": "^[A-Z]{2,6}:[A-Z0-9]{1,20}$"
+    },
+    "exchange_code": {
+      "type": "string",
+      "description": "AEDP exchange code on which this price was recorded."
+    },
+    "data_type": {
+      "type": "string",
+      "description": "Granularity of this price record.",
+      "enum": ["eod", "1min", "5min", "15min", "30min", "1hour", "tick"]
+    },
+    "timestamp": {
+      "type": "string",
+      "description": "For EOD records: the trading date (YYYY-MM-DD). For intraday/tick records: the bar open time as an ISO 8601 datetime with UTC offset. Always in UTC.",
+      "examples": ["2025-06-30", "2025-06-30T09:00:00+02:00"]
+    },
+    "open": {
+      "type": ["number", "null"],
+      "description": "Opening price for the period. Null for tick records.",
+      "minimum": 0
+    },
+    "high": {
+      "type": ["number", "null"],
+      "description": "Highest price traded during the period. Null for tick records.",
+      "minimum": 0
+    },
+    "low": {
+      "type": ["number", "null"],
+      "description": "Lowest price traded during the period. Null for tick records.",
+      "minimum": 0
+    },
+    "close": {
+      "type": "number",
+      "description": "Closing price for the period. For tick records: the trade price.",
+      "minimum": 0
+    },
+    "volume": {
+      "type": ["integer", "null"],
+      "description": "Number of shares/units traded during the period.",
+      "minimum": 0
+    },
+    "value": {
+      "type": ["number", "null"],
+      "description": "Total notional value traded during the period, in listed_currency.",
+      "minimum": 0
+    },
+    "vwap": {
+      "type": ["number", "null"],
+      "description": "Volume Weighted Average Price for the period. Derived: value / volume. Null if volume is 0.",
+      "minimum": 0
+    },
+    "trade_count": {
+      "type": ["integer", "null"],
+      "description": "Number of individual trades executed during the period.",
+      "minimum": 0
+    },
+    "bid": {
+      "type": ["number", "null"],
+      "description": "Best bid price at the close of the period (top of book). Primarily populated for EOD and real-time records.",
+      "minimum": 0
+    },
+    "ask": {
+      "type": ["number", "null"],
+      "description": "Best ask price at the close of the period (top of book).",
+      "minimum": 0
+    },
+    "bid_size": {
+      "type": ["integer", "null"],
+      "description": "Quantity available at the best bid.",
+      "minimum": 0
+    },
+    "ask_size": {
+      "type": ["integer", "null"],
+      "description": "Quantity available at the best ask.",
+      "minimum": 0
+    },
+    "adjusted_close": {
+      "type": ["number", "null"],
+      "description": "Corporate-action-adjusted close price. Adjusted for all splits, consolidations, and stock dividends that have occurred since this record's timestamp. Null if no adjustments have been applied yet. Populated asynchronously by the corporate actions pipe.",
+      "minimum": 0
+    },
+    "adjustment_factor": {
+      "type": ["number", "null"],
+      "description": "Cumulative adjustment factor applied: adjusted_close = close × adjustment_factor.",
+      "exclusiveMinimum": 0
+    },
+    "currency": {
+      "type": "string",
+      "description": "ISO 4217 currency code. All price fields are in this currency.",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "close_usd": {
+      "type": ["number", "null"],
+      "description": "Close price converted to USD using the AEDP FX rate nearest to this record's timestamp. Derived field — null if FX rate unavailable.",
+      "minimum": 0
+    },
+    "fx_rate_used": {
+      "type": ["number", "null"],
+      "description": "The currency/USD FX rate used to compute close_usd."
+    },
+    "market_cap": {
+      "type": ["number", "null"],
+      "description": "Market capitalization at close. Derived: close × shares_in_issue from the instrument record. In listed_currency.",
+      "minimum": 0
+    },
+    "market_cap_usd": {
+      "type": ["number", "null"],
+      "description": "Market capitalization in USD. Derived: close_usd × shares_in_issue.",
+      "minimum": 0
+    },
+    "previous_close": {
+      "type": ["number", "null"],
+      "description": "Previous session's close price. Used to compute change and change_pct.",
+      "minimum": 0
+    },
+    "change": {
+      "type": ["number", "null"],
+      "description": "Price change from previous_close: close − previous_close."
+    },
+    "change_pct": {
+      "type": ["number", "null"],
+      "description": "Percentage price change from previous_close: (change / previous_close) × 100."
+    },
+    "52w_high": {
+      "type": ["number", "null"],
+      "description": "52-week high price. Populated for EOD records only.",
+      "minimum": 0
+    },
+    "52w_low": {
+      "type": ["number", "null"],
+      "description": "52-week low price. Populated for EOD records only.",
+      "minimum": 0
+    },
+    "is_trading_day": {
+      "type": ["boolean", "null"],
+      "description": "Whether this exchange was open for trading on this date. False for public holiday or weekend EOD records (which may carry forward the previous session's close)."
+    },
+    "aedp_quality_score": {
+      "type": "number",
+      "description": "Data quality score. 0.0–1.0. Reflects completeness, cross-source consistency, and outlier detection results.",
+      "minimum": 0.0,
+      "maximum": 1.0
+    },
+    "source": {
+      "type": "string",
+      "description": "Identifier of the data source.",
+      "examples": ["jse_dataportal_eod", "ngx_eod_file", "direct_feed_real_time"]
+    },
+    "source_timestamp": {
+      "type": ["string", "null"],
+      "description": "Timestamp of this record as reported by the source. ISO 8601 with timezone.",
+      "format": "date-time"
+    },
+    "aedp_ingested_at": {
+      "type": "string",
+      "description": "UTC timestamp when AEDP ingested this record.",
+      "format": "date-time"
+    }
+  },
+  "additionalProperties": false,
+  "examples": [
+    {
+      "aedp_instrument_id": "NGX:DANGCEM",
+      "exchange_code": "NGX",
+      "data_type": "eod",
+      "timestamp": "2025-06-27",
+      "open": 798.50,
+      "high": 812.00,
+      "low": 795.00,
+      "close": 808.30,
+      "volume": 1250400,
+      "value": 1009875120.0,
+      "vwap": 807.64,
+      "trade_count": 342,
+      "bid": 808.00,
+      "ask": 808.60,
+      "bid_size": 5000,
+      "ask_size": 2200,
+      "adjusted_close": 808.30,
+      "adjustment_factor": 1.0,
+      "currency": "NGN",
+      "close_usd": 0.505,
+      "fx_rate_used": 0.000625,
+      "market_cap": 13707048000000,
+      "market_cap_usd": 8566905000,
+      "previous_close": 802.10,
+      "change": 6.20,
+      "change_pct": 0.77,
+      "52w_high": 892.50,
+      "52w_low": 510.00,
+      "is_trading_day": true,
+      "aedp_quality_score": 0.98,
+      "source": "ngx_eod_file",
+      "source_timestamp": "2025-06-27T15:00:00+01:00",
+      "aedp_ingested_at": "2025-06-27T16:30:00Z"
+    }
+  ]
+}

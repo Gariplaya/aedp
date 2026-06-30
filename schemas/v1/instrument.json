@@ -1,0 +1,211 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.aedp.io/v1/instrument.json",
+  "title": "AEDP Instrument",
+  "description": "A listed financial instrument (security) on an African exchange. This is the canonical security master record — every other AEDP data type references an instrument via aedp_instrument_id.",
+  "type": "object",
+  "required": [
+    "aedp_instrument_id",
+    "exchange_code",
+    "ticker",
+    "instrument_type",
+    "listed_currency",
+    "is_tradeable",
+    "is_suspended",
+    "aedp_quality_score",
+    "source",
+    "source_timestamp",
+    "aedp_ingested_at"
+  ],
+  "properties": {
+    "aedp_instrument_id": {
+      "type": "string",
+      "description": "AEDP canonical instrument identifier. Format: {EXCHANGE_CODE}:{TICKER}. Stable across ticker changes — historical ticker changes are tracked in the corporate_action schema.",
+      "pattern": "^[A-Z]{2,6}:[A-Z0-9]{1,20}$",
+      "examples": ["JSE:NPN", "NGX:DANGCEM", "EGX:COMI", "NSE:SCOM", "BRVM:SGBCI"]
+    },
+    "isin": {
+      "type": ["string", "null"],
+      "description": "International Securities Identification Number (ISO 6166). Null when not assigned by the exchange.",
+      "pattern": "^[A-Z]{2}[A-Z0-9]{9}[0-9]$"
+    },
+    "exchange_code": {
+      "type": "string",
+      "description": "AEDP exchange code. See exchange-codes.json for the full reference.",
+      "enum": ["JSE", "NGX", "EGX", "NSE", "BRVM", "BVC", "DSE", "BSE", "GSE", "SEM", "USE", "ZSE", "LuSE"]
+    },
+    "ticker": {
+      "type": "string",
+      "description": "Exchange-local ticker symbol as used on the exchange's trading system.",
+      "examples": ["NPN", "DANGCEM", "COMI", "SCOM", "SGBCI"]
+    },
+    "short_name": {
+      "type": ["string", "null"],
+      "description": "Short display name for the instrument as published by the exchange."
+    },
+    "instrument_type": {
+      "type": "string",
+      "description": "Asset class of the instrument.",
+      "enum": [
+        "equity",
+        "preference_share",
+        "bond_government",
+        "bond_corporate",
+        "bond_municipal",
+        "etf",
+        "reit",
+        "warrant",
+        "derivative_future",
+        "derivative_option",
+        "structured_product",
+        "fund",
+        "certificate",
+        "depository_receipt"
+      ]
+    },
+    "aedp_issuer_id": {
+      "type": ["string", "null"],
+      "description": "AEDP canonical issuer entity ID. References the issuer.json record for the company behind this instrument. Null for government bonds or instruments where issuer resolution is pending.",
+      "pattern": "^AEDP-ENT-[A-Z0-9]{8}$"
+    },
+    "listed_currency": {
+      "type": "string",
+      "description": "ISO 4217 currency code in which the instrument is quoted and traded.",
+      "pattern": "^[A-Z]{3}$",
+      "examples": ["ZAR", "NGN", "EGP", "KES", "XOF", "MAD", "TZS", "BWP", "USD"]
+    },
+    "market_segment": {
+      "type": ["string", "null"],
+      "description": "Exchange-specific market segment or board on which the instrument is listed.",
+      "examples": ["Main Board", "AltX", "Growth Board", "SME Board", "Fixed Income Board"]
+    },
+    "listing_date": {
+      "type": ["string", "null"],
+      "description": "Date the instrument was first listed on this exchange. ISO 8601 date (YYYY-MM-DD).",
+      "format": "date"
+    },
+    "delisting_date": {
+      "type": ["string", "null"],
+      "description": "Date the instrument was delisted. Null if currently listed. ISO 8601 date (YYYY-MM-DD).",
+      "format": "date"
+    },
+    "lot_size": {
+      "type": ["integer", "null"],
+      "description": "Minimum tradeable lot size in units (shares/contracts). Null when not specified by exchange.",
+      "minimum": 1
+    },
+    "tick_size": {
+      "type": ["number", "null"],
+      "description": "Minimum price movement (in listed_currency). Null when not specified.",
+      "exclusiveMinimum": 0
+    },
+    "shares_in_issue": {
+      "type": ["integer", "null"],
+      "description": "Total shares in issue as of the last known update. Changes on corporate actions (rights issues, buybacks)."
+    },
+    "free_float_pct": {
+      "type": ["number", "null"],
+      "description": "Percentage of shares in issue that are freely tradeable (not held by controlling shareholders). 0–100.",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "sector_code": {
+      "type": ["string", "null"],
+      "description": "AEDP sector taxonomy code. References sector-taxonomy.json.",
+      "examples": ["FINANCIALS.BANKING.COMMERCIAL", "MATERIALS.MINING.GOLD", "TELECOMMUNICATIONS.MOBILE"]
+    },
+    "is_tradeable": {
+      "type": "boolean",
+      "description": "Whether the instrument is currently available for trading on its primary exchange."
+    },
+    "is_suspended": {
+      "type": "boolean",
+      "description": "Whether trading in this instrument is currently suspended by the exchange or regulator."
+    },
+    "suspension_reason": {
+      "type": ["string", "null"],
+      "description": "Reason for suspension if is_suspended is true. Null otherwise."
+    },
+    "cross_listings": {
+      "type": "array",
+      "description": "Other AEDP instrument IDs representing the same security listed on other exchanges.",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Z]{2,6}:[A-Z0-9]{1,20}$"
+      }
+    },
+    "external_identifiers": {
+      "type": "object",
+      "description": "Third-party identifiers for this instrument. All fields optional.",
+      "properties": {
+        "sedol": { "type": "string", "pattern": "^[A-Z0-9]{7}$" },
+        "cusip": { "type": "string", "pattern": "^[A-Z0-9]{9}$" },
+        "bloomberg_ticker": { "type": "string", "examples": ["NPN SJ Equity"] },
+        "reuters_ric": { "type": "string", "examples": ["NPNJn.J"] },
+        "lei": { "type": "string", "pattern": "^[A-Z0-9]{18}[0-9]{2}$" }
+      },
+      "additionalProperties": false
+    },
+    "aedp_quality_score": {
+      "type": "number",
+      "description": "Data quality score for this record. 0.0 (lowest) to 1.0 (highest). Reflects completeness and cross-source consistency.",
+      "minimum": 0.0,
+      "maximum": 1.0
+    },
+    "source": {
+      "type": "string",
+      "description": "Identifier of the data source that produced this record.",
+      "examples": ["jse_public_register", "ngx_securities_list", "manual_entry"]
+    },
+    "source_timestamp": {
+      "type": "string",
+      "description": "Timestamp of the record as reported by the source. ISO 8601 datetime with timezone.",
+      "format": "date-time"
+    },
+    "aedp_ingested_at": {
+      "type": "string",
+      "description": "UTC timestamp when AEDP ingested this record. ISO 8601 datetime (always UTC).",
+      "format": "date-time"
+    },
+    "aedp_updated_at": {
+      "type": "string",
+      "description": "UTC timestamp of the last update to this record in AEDP's store.",
+      "format": "date-time"
+    }
+  },
+  "additionalProperties": false,
+  "examples": [
+    {
+      "aedp_instrument_id": "JSE:NPN",
+      "isin": "ZAE000015889",
+      "exchange_code": "JSE",
+      "ticker": "NPN",
+      "short_name": "NASPERS-N",
+      "instrument_type": "equity",
+      "aedp_issuer_id": "AEDP-ENT-NAS00001",
+      "listed_currency": "ZAR",
+      "market_segment": "Main Board",
+      "listing_date": "1994-11-03",
+      "delisting_date": null,
+      "lot_size": 1,
+      "tick_size": 0.01,
+      "shares_in_issue": 428000000,
+      "free_float_pct": 73.5,
+      "sector_code": "CONSUMER_DISCRETIONARY.MEDIA.BROADCASTING",
+      "is_tradeable": true,
+      "is_suspended": false,
+      "suspension_reason": null,
+      "cross_listings": [],
+      "external_identifiers": {
+        "sedol": "B03K0H4",
+        "bloomberg_ticker": "NPN SJ Equity",
+        "reuters_ric": "NPNJn.J"
+      },
+      "aedp_quality_score": 0.97,
+      "source": "jse_dataportal_securities",
+      "source_timestamp": "2025-06-30T00:00:00Z",
+      "aedp_ingested_at": "2025-06-30T03:15:00Z",
+      "aedp_updated_at": "2025-06-30T03:15:00Z"
+    }
+  ]
+}

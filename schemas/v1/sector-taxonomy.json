@@ -1,0 +1,475 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.aedp.io/v1/sector-taxonomy.json",
+  "title": "AEDP Africa Sector Taxonomy",
+  "description": "Africa-adapted sector and industry classification for securities listed on African exchanges. Derived from GICS with adjustments for African market structure — separating Agriculture and Infrastructure as top-level sectors given their prominence across African capital markets.",
+  "type": "object",
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "sectors": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/Sector" }
+    }
+  },
+  "required": ["schema_version", "sectors"],
+  "$defs": {
+    "Sector": {
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "description": "AEDP sector code (uppercase snake_case)" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "gics_equivalent": {
+          "type": ["string", "null"],
+          "description": "Equivalent GICS sector name, if applicable"
+        },
+        "industries": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/Industry" }
+        }
+      },
+      "required": ["code", "name", "industries"]
+    },
+    "Industry": {
+      "type": "object",
+      "properties": {
+        "code": { "type": "string" },
+        "name": { "type": "string" },
+        "sub_industries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "code": { "type": "string" },
+              "name": { "type": "string" }
+            },
+            "required": ["code", "name"]
+          }
+        }
+      },
+      "required": ["code", "name"]
+    }
+  },
+  "examples": [
+    {
+      "schema_version": "1.0.0",
+      "sectors": [
+        {
+          "code": "FINANCIALS",
+          "name": "Financials",
+          "description": "Companies providing financial services including banking, insurance, asset management, real estate, and financial holding companies.",
+          "gics_equivalent": "Financials",
+          "industries": [
+            {
+              "code": "FINANCIALS.BANKING",
+              "name": "Banking",
+              "sub_industries": [
+                { "code": "FINANCIALS.BANKING.COMMERCIAL", "name": "Commercial Banks" },
+                { "code": "FINANCIALS.BANKING.INVESTMENT", "name": "Investment Banks" },
+                { "code": "FINANCIALS.BANKING.MICROFINANCE", "name": "Microfinance Institutions" },
+                { "code": "FINANCIALS.BANKING.DEVELOPMENT", "name": "Development Finance Institutions" }
+              ]
+            },
+            {
+              "code": "FINANCIALS.INSURANCE",
+              "name": "Insurance",
+              "sub_industries": [
+                { "code": "FINANCIALS.INSURANCE.LIFE", "name": "Life Insurance" },
+                { "code": "FINANCIALS.INSURANCE.NONLIFE", "name": "Non-Life Insurance" },
+                { "code": "FINANCIALS.INSURANCE.REINSURANCE", "name": "Reinsurance" }
+              ]
+            },
+            {
+              "code": "FINANCIALS.ASSET_MANAGEMENT",
+              "name": "Asset Management",
+              "sub_industries": [
+                { "code": "FINANCIALS.ASSET_MANAGEMENT.FUNDS", "name": "Investment Funds" },
+                { "code": "FINANCIALS.ASSET_MANAGEMENT.MANAGERS", "name": "Fund Managers" }
+              ]
+            },
+            {
+              "code": "FINANCIALS.REAL_ESTATE",
+              "name": "Real Estate",
+              "sub_industries": [
+                { "code": "FINANCIALS.REAL_ESTATE.REITS", "name": "Real Estate Investment Trusts (REITs)" },
+                { "code": "FINANCIALS.REAL_ESTATE.DEVELOPERS", "name": "Property Developers" }
+              ]
+            },
+            {
+              "code": "FINANCIALS.FINTECH",
+              "name": "Financial Technology",
+              "sub_industries": [
+                { "code": "FINANCIALS.FINTECH.PAYMENTS", "name": "Payments & Money Transfer" },
+                { "code": "FINANCIALS.FINTECH.LENDING", "name": "Digital Lending" }
+              ]
+            }
+          ]
+        },
+        {
+          "code": "MATERIALS",
+          "name": "Materials",
+          "description": "Companies in mining, chemicals, construction materials, and forestry.",
+          "gics_equivalent": "Materials",
+          "industries": [
+            {
+              "code": "MATERIALS.MINING",
+              "name": "Mining",
+              "sub_industries": [
+                { "code": "MATERIALS.MINING.GOLD", "name": "Gold Mining" },
+                { "code": "MATERIALS.MINING.PLATINUM", "name": "Platinum Group Metals" },
+                { "code": "MATERIALS.MINING.DIAMONDS", "name": "Diamond Mining" },
+                { "code": "MATERIALS.MINING.COPPER", "name": "Copper Mining" },
+                { "code": "MATERIALS.MINING.COAL", "name": "Coal Mining" },
+                { "code": "MATERIALS.MINING.DIVERSIFIED", "name": "Diversified Mining" }
+              ]
+            },
+            {
+              "code": "MATERIALS.CHEMICALS",
+              "name": "Chemicals",
+              "sub_industries": [
+                { "code": "MATERIALS.CHEMICALS.FERTILIZERS", "name": "Fertilizers & Agricultural Chemicals" },
+                { "code": "MATERIALS.CHEMICALS.INDUSTRIAL", "name": "Industrial Chemicals" }
+              ]
+            },
+            {
+              "code": "MATERIALS.CONSTRUCTION",
+              "name": "Construction Materials",
+              "sub_industries": [
+                { "code": "MATERIALS.CONSTRUCTION.CEMENT", "name": "Cement" },
+                { "code": "MATERIALS.CONSTRUCTION.STEEL", "name": "Steel & Metals" }
+              ]
+            },
+            {
+              "code": "MATERIALS.FORESTRY",
+              "name": "Forestry & Paper",
+              "sub_industries": [
+                { "code": "MATERIALS.FORESTRY.TIMBER", "name": "Timber" },
+                { "code": "MATERIALS.FORESTRY.PAPER", "name": "Paper & Packaging" }
+              ]
+            }
+          ]
+        },
+        {
+          "code": "ENERGY",
+          "name": "Energy",
+          "description": "Oil, gas, coal energy companies and integrated energy utilities.",
+          "gics_equivalent": "Energy",
+          "industries": [
+            {
+              "code": "ENERGY.OIL_GAS",
+              "name": "Oil & Gas",
+              "sub_industries": [
+                { "code": "ENERGY.OIL_GAS.UPSTREAM", "name": "Exploration & Production" },
+                { "code": "ENERGY.OIL_GAS.DOWNSTREAM", "name": "Refining & Marketing" },
+                { "code": "ENERGY.OIL_GAS.INTEGRATED", "name": "Integrated Oil & Gas" },
+                { "code": "ENERGY.OIL_GAS.SERVICES", "name": "Oil Field Services" }
+              ]
+            },
+            {
+              "code": "ENERGY.RENEWABLES",
+              "name": "Renewable Energy",
+              "sub_industries": [
+                { "code": "ENERGY.RENEWABLES.SOLAR", "name": "Solar Power" },
+                { "code": "ENERGY.RENEWABLES.WIND", "name": "Wind Power" },
+                { "code": "ENERGY.RENEWABLES.HYDRO", "name": "Hydroelectric Power" }
+              ]
+            }
+          ]
+        },
+        {
+          "code": "AGRICULTURE",
+          "name": "Agriculture",
+          "description": "Farming, agribusiness, and food production companies. Separated from Consumer Staples due to the outsized role of agriculture in African economies and capital markets.",
+          "gics_equivalent": null,
+          "industries": [
+            {
+              "code": "AGRICULTURE.FARMING",
+              "name": "Commercial Farming",
+              "sub_industries": [
+                { "code": "AGRICULTURE.FARMING.CROP", "name": "Crop Production" },
+                { "code": "AGRICULTURE.FARMING.LIVESTOCK", "name": "Livestock" },
+                { "code": "AGRICULTURE.FARMING.MIXED", "name": "Mixed Farming" }
+              ]
+            },
+            {
+              "code": "AGRICULTURE.AGRIPROCESSING",
+              "name": "Agri-Processing",
+              "sub_industries": [
+                { "code": "AGRICULTURE.AGRIPROCESSING.MILLING", "name": "Milling & Grain" },
+                { "code": "AGRICULTURE.AGRIPROCESSING.SUGAR", "name": "Sugar Processing" },
+                { "code": "AGRICULTURE.AGRIPROCESSING.EDIBLE_OILS", "name": "Edible Oils" }
+              ]
+            },
+            {
+              "code": "AGRICULTURE.INPUTS",
+              "name": "Agricultural Inputs",
+              "sub_industries": [
+                { "code": "AGRICULTURE.INPUTS.SEEDS", "name": "Seeds" },
+                { "code": "AGRICULTURE.INPUTS.EQUIPMENT", "name": "Agricultural Equipment" }
+              ]
+            }
+          ]
+        },
+        {
+          "code": "CONSUMER_STAPLES",
+          "name": "Consumer Staples",
+          "description": "Food, beverage, tobacco, household, and personal care products.",
+          "gics_equivalent": "Consumer Staples",
+          "industries": [
+            {
+              "code": "CONSUMER_STAPLES.FOOD",
+              "name": "Food Products",
+              "sub_industries": [
+                { "code": "CONSUMER_STAPLES.FOOD.PACKAGED", "name": "Packaged Foods" },
+                { "code": "CONSUMER_STAPLES.FOOD.DAIRY", "name": "Dairy Products" }
+              ]
+            },
+            {
+              "code": "CONSUMER_STAPLES.BEVERAGES",
+              "name": "Beverages",
+              "sub_industries": [
+                { "code": "CONSUMER_STAPLES.BEVERAGES.BEER", "name": "Beer & Breweries" },
+                { "code": "CONSUMER_STAPLES.BEVERAGES.SOFT_DRINKS", "name": "Soft Drinks & Water" },
+                { "code": "CONSUMER_STAPLES.BEVERAGES.SPIRITS", "name": "Spirits & Wine" }
+              ]
+            },
+            {
+              "code": "CONSUMER_STAPLES.TOBACCO",
+              "name": "Tobacco",
+              "sub_industries": []
+            },
+            {
+              "code": "CONSUMER_STAPLES.HOUSEHOLD",
+              "name": "Household Products",
+              "sub_industries": []
+            }
+          ]
+        },
+        {
+          "code": "CONSUMER_DISCRETIONARY",
+          "name": "Consumer Discretionary",
+          "description": "Retail, automotive, media, hospitality, and other non-essential consumer goods and services.",
+          "gics_equivalent": "Consumer Discretionary",
+          "industries": [
+            {
+              "code": "CONSUMER_DISCRETIONARY.RETAIL",
+              "name": "Retail",
+              "sub_industries": [
+                { "code": "CONSUMER_DISCRETIONARY.RETAIL.GENERAL", "name": "General Retail" },
+                { "code": "CONSUMER_DISCRETIONARY.RETAIL.FASHION", "name": "Fashion & Apparel" },
+                { "code": "CONSUMER_DISCRETIONARY.RETAIL.ECOMMERCE", "name": "E-Commerce" }
+              ]
+            },
+            {
+              "code": "CONSUMER_DISCRETIONARY.AUTOMOTIVE",
+              "name": "Automotive",
+              "sub_industries": [
+                { "code": "CONSUMER_DISCRETIONARY.AUTOMOTIVE.DEALERS", "name": "Vehicle Dealers" },
+                { "code": "CONSUMER_DISCRETIONARY.AUTOMOTIVE.PARTS", "name": "Auto Parts" }
+              ]
+            },
+            {
+              "code": "CONSUMER_DISCRETIONARY.HOSPITALITY",
+              "name": "Hotels, Restaurants & Leisure",
+              "sub_industries": [
+                { "code": "CONSUMER_DISCRETIONARY.HOSPITALITY.HOTELS", "name": "Hotels & Lodging" },
+                { "code": "CONSUMER_DISCRETIONARY.HOSPITALITY.RESTAURANTS", "name": "Restaurants" },
+                { "code": "CONSUMER_DISCRETIONARY.HOSPITALITY.GAMING", "name": "Gaming & Casinos" },
+                { "code": "CONSUMER_DISCRETIONARY.HOSPITALITY.TOURISM", "name": "Tourism & Travel" }
+              ]
+            },
+            {
+              "code": "CONSUMER_DISCRETIONARY.MEDIA",
+              "name": "Media & Entertainment",
+              "sub_industries": [
+                { "code": "CONSUMER_DISCRETIONARY.MEDIA.BROADCASTING", "name": "Broadcasting" },
+                { "code": "CONSUMER_DISCRETIONARY.MEDIA.PUBLISHING", "name": "Publishing" }
+              ]
+            }
+          ]
+        },
+        {
+          "code": "INDUSTRIALS",
+          "name": "Industrials",
+          "description": "Manufacturing, construction, transport, logistics, and industrial services.",
+          "gics_equivalent": "Industrials",
+          "industries": [
+            {
+              "code": "INDUSTRIALS.MANUFACTURING",
+              "name": "Manufacturing",
+              "sub_industries": [
+                { "code": "INDUSTRIALS.MANUFACTURING.GENERAL", "name": "General Industrial Manufacturing" },
+                { "code": "INDUSTRIALS.MANUFACTURING.PACKAGING", "name": "Packaging" },
+                { "code": "INDUSTRIALS.MANUFACTURING.TEXTILES", "name": "Textiles & Clothing" }
+              ]
+            },
+            {
+              "code": "INDUSTRIALS.CONSTRUCTION",
+              "name": "Construction & Engineering",
+              "sub_industries": [
+                { "code": "INDUSTRIALS.CONSTRUCTION.CONTRACTORS", "name": "General Contractors" },
+                { "code": "INDUSTRIALS.CONSTRUCTION.ENGINEERING", "name": "Engineering Services" }
+              ]
+            },
+            {
+              "code": "INDUSTRIALS.TRANSPORT",
+              "name": "Transportation",
+              "sub_industries": [
+                { "code": "INDUSTRIALS.TRANSPORT.AIR", "name": "Airlines & Aviation" },
+                { "code": "INDUSTRIALS.TRANSPORT.ROAD", "name": "Road Transport" },
+                { "code": "INDUSTRIALS.TRANSPORT.RAIL", "name": "Rail" },
+                { "code": "INDUSTRIALS.TRANSPORT.MARITIME", "name": "Shipping & Ports" }
+              ]
+            },
+            {
+              "code": "INDUSTRIALS.LOGISTICS",
+              "name": "Logistics & Supply Chain",
+              "sub_industries": [
+                { "code": "INDUSTRIALS.LOGISTICS.WAREHOUSING", "name": "Warehousing" },
+                { "code": "INDUSTRIALS.LOGISTICS.FREIGHT", "name": "Freight Forwarding" }
+              ]
+            }
+          ]
+        },
+        {
+          "code": "INFRASTRUCTURE",
+          "name": "Infrastructure & Utilities",
+          "description": "Utilities, toll roads, ports, airports, and infrastructure investment companies. Elevated to a top-level sector given the significant infrastructure investment listed on African exchanges.",
+          "gics_equivalent": "Utilities",
+          "industries": [
+            {
+              "code": "INFRASTRUCTURE.ELECTRICITY",
+              "name": "Electricity Generation & Distribution",
+              "sub_industries": [
+                { "code": "INFRASTRUCTURE.ELECTRICITY.GENERATION", "name": "Power Generation" },
+                { "code": "INFRASTRUCTURE.ELECTRICITY.DISTRIBUTION", "name": "Power Distribution" },
+                { "code": "INFRASTRUCTURE.ELECTRICITY.TRANSMISSION", "name": "Transmission" }
+              ]
+            },
+            {
+              "code": "INFRASTRUCTURE.WATER",
+              "name": "Water & Sanitation",
+              "sub_industries": []
+            },
+            {
+              "code": "INFRASTRUCTURE.TRANSPORT",
+              "name": "Transport Infrastructure",
+              "sub_industries": [
+                { "code": "INFRASTRUCTURE.TRANSPORT.TOLL_ROADS", "name": "Toll Roads" },
+                { "code": "INFRASTRUCTURE.TRANSPORT.AIRPORTS", "name": "Airports" },
+                { "code": "INFRASTRUCTURE.TRANSPORT.PORTS", "name": "Ports" }
+              ]
+            },
+            {
+              "code": "INFRASTRUCTURE.FUNDS",
+              "name": "Infrastructure Investment Funds",
+              "sub_industries": []
+            }
+          ]
+        },
+        {
+          "code": "TELECOMMUNICATIONS",
+          "name": "Telecommunications",
+          "description": "Mobile, fixed-line, and satellite telecommunications services.",
+          "gics_equivalent": "Communication Services",
+          "industries": [
+            {
+              "code": "TELECOMMUNICATIONS.MOBILE",
+              "name": "Mobile Telecommunications",
+              "sub_industries": []
+            },
+            {
+              "code": "TELECOMMUNICATIONS.FIXED",
+              "name": "Fixed-Line Telecommunications",
+              "sub_industries": []
+            },
+            {
+              "code": "TELECOMMUNICATIONS.TOWERS",
+              "name": "Telecom Tower Infrastructure",
+              "sub_industries": []
+            },
+            {
+              "code": "TELECOMMUNICATIONS.INTERNET",
+              "name": "Internet Service Providers",
+              "sub_industries": []
+            }
+          ]
+        },
+        {
+          "code": "TECHNOLOGY",
+          "name": "Technology",
+          "description": "Software, IT services, hardware, and technology-enabled services.",
+          "gics_equivalent": "Information Technology",
+          "industries": [
+            {
+              "code": "TECHNOLOGY.SOFTWARE",
+              "name": "Software",
+              "sub_industries": [
+                { "code": "TECHNOLOGY.SOFTWARE.ENTERPRISE", "name": "Enterprise Software" },
+                { "code": "TECHNOLOGY.SOFTWARE.FINTECH", "name": "Financial Technology Software" }
+              ]
+            },
+            {
+              "code": "TECHNOLOGY.IT_SERVICES",
+              "name": "IT Services & Consulting",
+              "sub_industries": []
+            },
+            {
+              "code": "TECHNOLOGY.HARDWARE",
+              "name": "Hardware & Electronics",
+              "sub_industries": []
+            }
+          ]
+        },
+        {
+          "code": "HEALTHCARE",
+          "name": "Healthcare",
+          "description": "Pharmaceuticals, healthcare services, medical devices, and diagnostics.",
+          "gics_equivalent": "Health Care",
+          "industries": [
+            {
+              "code": "HEALTHCARE.PHARMA",
+              "name": "Pharmaceuticals",
+              "sub_industries": [
+                { "code": "HEALTHCARE.PHARMA.GENERICS", "name": "Generic Pharmaceuticals" },
+                { "code": "HEALTHCARE.PHARMA.BRANDED", "name": "Branded Pharmaceuticals" }
+              ]
+            },
+            {
+              "code": "HEALTHCARE.SERVICES",
+              "name": "Healthcare Services",
+              "sub_industries": [
+                { "code": "HEALTHCARE.SERVICES.HOSPITALS", "name": "Hospital Groups" },
+                { "code": "HEALTHCARE.SERVICES.DIAGNOSTICS", "name": "Diagnostics & Pathology" },
+                { "code": "HEALTHCARE.SERVICES.MANAGED_CARE", "name": "Managed Care & Medical Aid" }
+              ]
+            },
+            {
+              "code": "HEALTHCARE.DEVICES",
+              "name": "Medical Devices & Equipment",
+              "sub_industries": []
+            }
+          ]
+        },
+        {
+          "code": "INVESTMENT_HOLDING",
+          "name": "Investment Holding Companies",
+          "description": "Diversified investment holding companies and conglomerates. Common in African markets where cross-sectoral holding structures are prevalent.",
+          "gics_equivalent": null,
+          "industries": [
+            {
+              "code": "INVESTMENT_HOLDING.DIVERSIFIED",
+              "name": "Diversified Holdings",
+              "sub_industries": []
+            },
+            {
+              "code": "INVESTMENT_HOLDING.PRIVATE_EQUITY",
+              "name": "Listed Private Equity",
+              "sub_industries": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
