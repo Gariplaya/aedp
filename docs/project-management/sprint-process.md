@@ -57,29 +57,65 @@ An issue is **Done** when ALL of the following are true:
 
 ## GitHub Workflow
 
+### Roles
+
+| Developer | GitHub handle | Merge rights |
+|---|---|---|
+| **Gari (Lead)** | `@Gariplaya` | Merges own PRs after CI passes. Reviews and approves all other PRs. |
+| **Other dev(s)** | `@username` | Cannot merge without Gari's approval. CODEOWNERS enforces this on GitHub. |
+
+Gari is the designated code owner for the entire repository (`.github/CODEOWNERS`). GitHub automatically requests his review on every PR raised by another contributor. If a developer pushes a new commit to an open PR after Gari has approved it, the approval is dismissed and a fresh review is required (`dismiss_stale_reviews: true`).
+
+Gari's own PRs do not require a second reviewer — GitHub does not require an author to review their own code. They merge after CI passes.
+
 ### Branching
 
 ```
-main                   ← production-ready code only
-├── sprint/s01         ← sprint branch (optional, for large sprints)
-├── feat/instrument-pipe-jse
-├── feat/market-data-pipe-ngx
-├── fix/fx-rate-normalization
-└── chore/terraform-eks-setup
+main  ──●──────────────────────●──────────────────●──── (always green)
+         \                    /                   /
+          feat/s03-inst-jse  /  feat/s03-inst-ngx /
+           (Gari)           /    (Other dev)      /
+                           ↑                     ↑
+                    Gari merges own        Gari reviews + approves
+                    after CI passes        then other dev merges
 ```
 
-Branch naming:
-- `feat/` — new functionality
-- `fix/` — bug fix
-- `chore/` — infrastructure, tooling, configuration
-- `docs/` — documentation only
-- `schema/` — schema changes
+Branch naming — always include the sprint number:
+```
+feat/s{N}-{short-description}     new functionality
+fix/s{N}-{short-description}      bug fix
+chore/s{N}-{short-description}    infrastructure, tooling, config
+docs/s{N}-{short-description}     documentation only
+schema/s{N}-{short-description}   schema changes
+```
+
+Examples:
+```
+feat/s03-instrument-pipe-jse
+feat/s05-market-data-pipe-ngx
+fix/s05-fx-rate-normalization
+chore/s01-terraform-rds
+schema/s04-instrument-add-free-float
+```
 
 ### Pull Request Rules
-- Minimum 1 reviewer (Tech Lead reviews all schema and API changes)
-- PR description must reference the GitHub Issue: `Closes #42`
-- CI must pass (linting + tests) before merge
-- Squash merge to keep `main` history clean
+
+| Rule | Detail |
+|---|---|
+| **CODEOWNERS enforced** | All PRs from non-Gari contributors require `@Gariplaya` approval — blocked by GitHub until approved |
+| **CI must pass** | Linting + tests must be green before any merge |
+| **Stale review dismissal** | New commits after approval reset the approval — Gari must re-review |
+| **Squash merge only** | One commit per issue on `main` — history reads like a changelog |
+| **Linear history** | No merge commits on `main` (`required_linear_history: true`) |
+| **Issue reference required** | Every PR body must include `Closes #N` — use the PR template |
+| **Max branch age: 3 days** | If a branch lives longer, break the work into smaller issues |
+| **No force pushes to `main`** | Enforced at repo level |
+
+### Review SLA
+
+- Gari aims to review open PRs **within 4 working hours** of being requested
+- If blocked longer than 4 hours, the other dev should flag in standup
+- Gari should not let more than 1 open PR sit unreviewed overnight
 
 ### Issue Labels
 

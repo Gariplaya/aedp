@@ -1,0 +1,16 @@
+# AEDP Code Owners
+#
+# Gari (@Gariplaya) is the lead developer and required reviewer for all changes
+# merged into main. GitHub enforces this: a PR from any other contributor
+# cannot merge without Gari's explicit approval.
+#
+# Gari's own PRs are exempt — GitHub does not require an author to review
+# their own code. Gari's branches merge after CI passes.
+
+* @Gariplaya
+
+# Schemas require extra scrutiny — any schema change is a breaking contract
+schemas/ @Gariplaya
+
+# Infrastructure changes are high-blast-radius — Gari reviews all of them
+infrastructure/ @Gariplaya
