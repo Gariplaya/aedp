@@ -4,62 +4,89 @@
 **Sprint count:** Sprint 0 (1 week) + Sprints 1–12 (2 weeks each)
 **Phase goal:** Working data platform on public data. EOD prices for 7 exchanges, REST API live, developer portal open, Python SDK published.
 
+**Infrastructure approach:** 100% local Docker Compose through Sprint 9. Stage 2 (Hetzner VPS) deployed at Sprint 10 when the developer portal goes public. Stage 3 (AWS) deferred to Phase 2. See [infrastructure-stages.md](../architecture/infrastructure-stages.md) for the full migration plan.
+
+**Cost through Sprint 9:** $0. **Cost from Sprint 10:** ~$10/month (Hetzner VPS + domain).
+
 ---
 
 ## Sprint 0 — Foundation Setup (Week 1)
 
-**Sprint goal:** Every engineer can run the full local development environment. CI/CD is live. AWS accounts are provisioned.
+**Sprint goal:** Both developers can `git clone` + `docker compose up` and have the full platform running locally in under 15 minutes. CI/CD is live. The `.env.example` file documents the migration path for every variable.
 
 | # | Issue | Owner | Points | Label |
 |---|---|---|---|---|
-| S00-01 | Create AWS organization, accounts (dev/staging/prod), IAM roles and billing alerts | Platform | 3 | `infra` |
-| S00-02 | Bootstrap Terraform project: state backend (S3 + DynamoDB lock), provider config, module structure | Platform | 3 | `infra` |
-| S00-03 | GitHub Actions CI pipeline: lint (ruff for Python, eslint for TS), test runner, schema validation on PR | Platform | 3 | `infra` |
-| S00-04 | Docker Compose local dev environment: PostgreSQL + TimescaleDB, Redis, Kafka (single-node), Airflow | Platform | 3 | `infra` |
-| S00-05 | Python project scaffold: monorepo layout, pyproject.toml, shared `aedp-core` library (models, schema validators) | Data | 2 | `pipe` |
-| S00-06 | FastAPI project scaffold: project structure, health endpoint, env config, logging setup | API | 2 | `api` |
-| S00-07 | ADR-001: Document tech stack decisions in `docs/decisions/` | Tech Lead | 1 | `docs` |
+| S00-01 | `docker-compose.yml`: PostgreSQL 16 + TimescaleDB, Redis 7, Redpanda (Kafka), Redpanda Console, MinIO, MinIO Console, Airflow (webserver + scheduler), FastAPI | Gari | 5 | `infra` |
+| S00-02 | `.env.example`: all environment variables with Stage 1 defaults and Stage 3 cloud values documented inline as comments | Gari | 2 | `infra` |
+| S00-03 | GitHub Actions CI: `ruff check` + `pytest` on every PR; JSON Schema validation for all files under `schemas/`; blocks merge on failure | Gari | 3 | `infra` |
+| S00-04 | Python monorepo scaffold: `services/` workspace, `pyproject.toml`, shared `aedp-core` library with Pydantic v2 models for all 7 AEDP v1 schemas | Dev | 3 | `pipe` |
+| S00-05 | FastAPI scaffold in `services/api/`: `/health` endpoint, structured JSON logging, config via Pydantic Settings, Dockerfile with hot-reload | Dev | 2 | `api` |
+| S00-06 | MinIO bucket bootstrap script: creates `aedp-raw`, `aedp-normalized`, `aedp-archive` buckets on `docker compose up` | Gari | 1 | `infra` |
+| S00-07 | ADR-001 in `docs/decisions/`: document Docker Compose + Redpanda + MinIO local-first decision and four-stage migration rationale | Gari | 1 | `docs` |
 
 **Total: 17 points**
-**Exit criteria:** `docker compose up` brings up full local stack. CI runs on every PR. AWS dev account accessible by all engineers.
+
+**Exit criteria:**
+- `docker compose up` starts all 9 services with zero errors
+- `curl http://localhost:8000/health` returns `{"status": "ok"}`
+- Redpanda Console visible at `http://localhost:8080`
+- MinIO Console visible at `http://localhost:9001`
+- Airflow UI visible at `http://localhost:8090`
+- CI pipeline runs on a test PR and passes
+- Any developer can reproduce this from a fresh `git clone` in under 15 minutes
 
 ---
 
-## Sprint 1 — Core Infrastructure (Weeks 1–2)
+## Sprint 1 — Local Stack Hardening (Weeks 1–2)
 
-**Sprint goal:** Cloud infrastructure deployed to dev environment. Databases, Kafka, and API Gateway are running.
+**Sprint goal:** The database schema is fully migrated. All services communicate correctly. A message flows end-to-end: Python script → Redpanda topic → consumer → PostgreSQL. MinIO stores and retrieves a file. The stack is the build platform for the next 18 weeks.
 
 | # | Issue | Owner | Points | Label |
 |---|---|---|---|---|
-| S01-01 | Terraform: VPC, public/private subnets, NAT gateway, security groups | Platform | 5 | `infra` |
-| S01-02 | Terraform: RDS PostgreSQL (dev), TimescaleDB extension enabled, initial DB migrations | Platform | 3 | `infra` |
-| S01-03 | Terraform: S3 buckets (raw, normalized, archive) with versioning and lifecycle policies | Platform | 2 | `infra` |
-| S01-04 | Terraform: ElastiCache Redis cluster | Platform | 2 | `infra` |
-| S01-05 | Confluent Cloud Kafka: workspace, cluster, initial topic structure (`aedp.*` naming convention) | Platform | 3 | `infra` |
-| S01-06 | Database schema v1: instruments, issuers, market_data, corporate_actions, fx_rates tables + indexes | Data | 5 | `fabric` |
-| S01-07 | Alembic migration framework setup and first migration | Data | 2 | `fabric` |
+| S01-01 | Alembic setup + migration v001: `instruments`, `issuers`, `market_data`, `corporate_actions`, `fx_rates` tables with all indexes and constraints | Dev | 5 | `fabric` |
+| S01-02 | TimescaleDB hypertable + compression: convert `market_data` and `fx_rates` to hypertables; compression policy after 7 days | Dev | 3 | `fabric` |
+| S01-03 | Kafka topic creation script: creates all `aedp.*` topics on Redpanda at startup with correct partition and retention config | Gari | 2 | `infra` |
+| S01-04 | S3 client wrapper in `aedp-core`: `boto3` client configured from `S3_ENDPOINT_URL` env var — MinIO locally, real S3 at Stage 3, zero code change | Dev | 2 | `fabric` |
+| S01-05 | Kafka client wrapper in `aedp-core`: `confluent-kafka` producer/consumer configured from `KAFKA_BOOTSTRAP_SERVERS`; SASL config injected from env when present (Stage 3) | Dev | 2 | `fabric` |
+| S01-06 | End-to-end smoke test: Python script produces a test instrument record → Redpanda → consumer → PostgreSQL `instruments` table → verified via `psql` | Gari | 3 | `fabric` |
+| S01-07 | `docker-compose.prod.yml` scaffold (Stage 2 override file): maps to VPS-appropriate resource limits, removes hot-reload, adds Caddy service — not deployed yet, just scaffolded for Sprint 10 | Gari | 2 | `infra` |
+| S01-08 | `Caddyfile` scaffold: reverse proxy config for `api.aedp.io` with Let's Encrypt auto-SSL — not deployed yet, ready for Sprint 10 | Gari | 1 | `infra` |
 
-**Total: 22 points**
-**Exit criteria:** `terraform apply` provisions full dev environment. All services reachable from within VPC. DB migrations run cleanly.
+**Total: 20 points**
+
+**Exit criteria:**
+- `alembic upgrade head` runs cleanly from scratch
+- `SELECT * FROM timescaledb_information.hypertables` shows `market_data` and `fx_rates`
+- Test instrument record produced to Redpanda and confirmed in PostgreSQL
+- Test file uploaded to MinIO `aedp-raw` bucket via boto3 and retrieved successfully
+- `docker-compose.prod.yml` and `Caddyfile` exist (not deployed — scaffolded only)
 
 ---
 
-## Sprint 2 — Auth, Gateway & Airflow (Weeks 3–4)
+## Sprint 2 — API Keys, Rate Limiting & Airflow (Weeks 3–4)
 
-**Sprint goal:** API Gateway is routing requests. Auth0 API keys work end-to-end. Airflow can schedule and run a DAG.
+**Sprint goal:** The API has working authentication and in-process rate limiting. Airflow runs a DAG successfully end-to-end. Schema validation is enforced on all Kafka emits.
+
+> **Infrastructure note:** No Kong, no MWAA, no cloud infrastructure. Auth0 is the only cloud service used (free tier — 7,500 MAUs). Rate limiting is handled in-process via `slowapi` (a FastAPI middleware backed by Redis). This is replaced by Kong at Stage 3, but the API key model and rate limit headers are identical — zero consumer-facing change at migration.
 
 | # | Issue | Owner | Points | Label |
 |---|---|---|---|---|
-| S02-01 | Auth0 tenant setup: API resource server, machine-to-machine app, free/starter/professional scopes | API | 3 | `api` |
-| S02-02 | Kong Gateway deployment (Terraform): routes, rate-limit plugin, key-auth plugin | Platform | 5 | `infra` |
-| S02-03 | API key issuance flow: POST /auth/keys endpoint, store key hash in PostgreSQL, Kong validation | API | 3 | `api` |
-| S02-04 | Amazon MWAA (Airflow) deployment OR self-hosted Airflow on EKS — decide and deploy | Platform | 5 | `infra` |
-| S02-05 | Airflow DAG template: standard pattern for exchange EOD ingestion (with retry, alerting on failure) | Data | 3 | `pipe` |
-| S02-06 | JSON Schema validation library: wrapper around `jsonschema` that validates records against AEDP v1 schemas before Kafka emit | Data | 2 | `fabric` |
-| S02-07 | CloudWatch alarms: RDS CPU, storage, Kafka consumer lag, Redis memory | Platform | 2 | `monitoring` |
+| S02-01 | Auth0 free-tier setup: tenant, API resource server, three scopes (`free`, `starter`, `professional`) | Gari | 2 | `api` |
+| S02-02 | API key model: `POST /v1/auth/signup` issues HMAC-signed keys stored (hashed) in PostgreSQL; no Auth0 dependency for key validation in Stage 1 | Dev | 3 | `api` |
+| S02-03 | `GET /v1/auth/keys` and `DELETE /v1/auth/keys/{id}` — list and revoke own keys | Dev | 2 | `api` |
+| S02-04 | `slowapi` rate limiting middleware: per-API-key limits from PostgreSQL tier field; `X-RateLimit-*` headers on every response; Redis as the counter backend | Dev | 3 | `api` |
+| S02-05 | Airflow DAG template: base class for exchange EOD ingestion DAGs — standardised retry (3×, exponential), failure alerting via email, task-level logging to MinIO | Dev | 3 | `pipe` |
+| S02-06 | Schema validation in `aedp-core`: `validate_and_emit(record, schema_name)` — validates against AEDP JSON Schema v1 before producing to Kafka; raises `ValidationError` with field-level detail on failure | Dev | 3 | `fabric` |
+| S02-07 | Local monitoring bootstrap: Prometheus + Grafana containers added to `docker-compose.yml`; scrape configs for FastAPI metrics and PostgreSQL exporter | Gari | 3 | `monitoring` |
 
-**Total: 23 points**
-**Exit criteria:** `curl -H "X-API-Key: {key}" https://api-dev.aedp.io/v1/health` returns 200. Airflow UI accessible. Test DAG runs successfully.
+**Total: 19 points**
+
+**Exit criteria:**
+- `POST /v1/auth/signup` returns an API key; subsequent requests without it return 401
+- Free-tier key is rate-limited at 100 req/min; 429 returned with `Retry-After` header
+- Airflow DAG template runs a stub task without error; failure sends an alert email
+- `validate_and_emit()` rejects a record missing a required field with a clear error
+- Prometheus scraping FastAPI metrics; Grafana accessible at `http://localhost:3000`
 
 ---
 
@@ -169,23 +196,29 @@
 
 ---
 
-## Sprint 8 — Auth, Gateway & Rate Limiting (Weeks 15–16)
+## Sprint 8 — Auth Polish, API Security & Internal Analytics (Weeks 15–16)
 
-**Sprint goal:** API is secured and rate-limited by tier. Self-serve API key signup works end-to-end.
+**Sprint goal:** Auth and rate limiting are hardened and ready for public use. Internal API analytics dashboard is live. Security reviewed before portal launch.
+
+> **Infrastructure note:** Rate limiting is already live via `slowapi` (Sprint 2). This sprint hardens it, adds tier enforcement, and builds the internal analytics layer using local PostgreSQL + Grafana — no CloudWatch, no external services.
 
 | # | Issue | Owner | Points | Label |
 |---|---|---|---|---|
-| S08-01 | Kong: per-endpoint rate limits by tier (free: 100/min, starter: 1000/min, professional: 5000/min) | Platform | 3 | `infra` |
-| S08-02 | `POST /v1/auth/signup` — self-serve key registration (name, email, tier selection) | API | 3 | `api` |
-| S08-03 | `GET /v1/auth/keys` — list my API keys (authenticated) | API | 2 | `api` |
-| S08-04 | `DELETE /v1/auth/keys/{key_id}` — revoke a key | API | 1 | `api` |
-| S08-05 | Rate limit response headers: `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset` | Platform | 2 | `api` |
-| S08-06 | Request logging pipeline: every API call logged (key, endpoint, status, latency) → CloudWatch → OpenSearch | Platform | 3 | `monitoring` |
-| S08-07 | API analytics dashboard (internal): calls per key, endpoint breakdown, error rates, top consumers | Platform | 3 | `monitoring` |
-| S08-08 | Security review: OWASP API top 10 checklist against all endpoints | Tech Lead | 3 | `api` |
+| S08-01 | Tier enforcement: rate limits per tier read from PostgreSQL (free: 100/min, starter: 1,000/min, professional: 5,000/min); tier field on API key record | Dev | 3 | `api` |
+| S08-02 | Tier upgrade endpoint: `PATCH /v1/auth/keys/{id}/tier` — sets tier (manual for now, Stripe-automated in Phase 2) | Dev | 2 | `api` |
+| S08-03 | Request log table: FastAPI middleware writes `(key_id, endpoint, method, status_code, latency_ms, timestamp)` to PostgreSQL on every request | Dev | 3 | `monitoring` |
+| S08-04 | API analytics Grafana dashboard: calls per key per day, endpoint breakdown, error rate, p95 latency, top-10 consumers — sourced from request log table | Gari | 3 | `monitoring` |
+| S08-05 | Data freshness dashboard in Grafana: last successful ingest timestamp per exchange per pipe; red/amber/green status | Gari | 2 | `monitoring` |
+| S08-06 | Security review: OWASP API Security Top 10 checklist against all endpoints; fix any findings before public launch | Gari | 3 | `api` |
+| S08-07 | Stage 3 auth migration note: document in `docs/decisions/` how `slowapi` → Kong swap works at Stage 3 (same rate limit headers, same key model, different enforcement layer) | Gari | 1 | `docs` |
 
-**Total: 20 points**
-**Exit criteria:** Free tier key cannot exceed 100 req/min. Rate limit headers present on all responses. Security checklist 100% reviewed.
+**Total: 17 points**
+
+**Exit criteria:**
+- Free-tier key hard-capped at 100 req/min; professional at 5,000/min; verified with `locust` or `k6`
+- Grafana shows per-key call volume for the last 7 days
+- Data freshness dashboard shows green for all 7 exchanges
+- OWASP checklist 100% reviewed; all High findings resolved
 
 ---
 
@@ -209,23 +242,35 @@
 
 ---
 
-## Sprint 10 — Developer Portal (Weeks 19–20)
+## Sprint 10 — Developer Portal + Stage 2 VPS Deploy (Weeks 19–20)
 
-**Sprint goal:** Developer portal is live and publicly accessible. A developer can sign up, get an API key, and make their first API call in under 10 minutes.
+**Sprint goal:** Developer portal is live at a public URL. This is the Stage 1 → Stage 2 infrastructure migration: the Docker Compose stack is deployed to a Hetzner VPS for the first time. Cost goes from $0 to ~$10/month.
+
+> **Infrastructure milestone:** This sprint triggers the Stage 2 migration. The `docker-compose.prod.yml` and `Caddyfile` scaffolded in Sprint 1 are now deployed. Total setup on VPS: under 2 hours.
 
 | # | Issue | Owner | Points | Label |
 |---|---|---|---|---|
-| S10-01 | Docusaurus project setup: repo structure, GitHub Pages or Vercel deployment, custom domain | API | 3 | `devportal` |
-| S10-02 | Quickstart guide: "Get your first price in 5 minutes" — covers signup, API key, first call, Python example | API/PO | 3 | `devportal` |
-| S10-03 | Redoc API reference integration: embedded in portal, auto-updated from OpenAPI spec on merge | API | 2 | `devportal` |
-| S10-04 | Endpoint guides: one page per major endpoint group (instruments, prices, corporate actions, FX) with examples | PO | 5 | `devportal` |
-| S10-05 | Code examples repository: Python, cURL, and JavaScript examples for each endpoint | API | 3 | `devportal` |
-| S10-06 | Sandbox environment: dedicated API namespace with synthetic data (no quota consumption for sandbox keys) | Platform | 3 | `devportal` |
-| S10-07 | Status page: Statuspage.io setup with components per exchange data feed | Platform | 2 | `monitoring` |
-| S10-08 | Developer signup flow polish: email confirmation, welcome email with quickstart link | API | 2 | `devportal` |
+| S10-01 | Hetzner CX32 VPS provisioned: Ubuntu 24.04, Docker + Compose installed, SSH keys for both devs, UFW firewall (ports 80, 443, 22 only) | Gari | 2 | `infra` |
+| S10-02 | Domain registered + DNS configured: `aedp.io` (or chosen domain); A records for `api.aedp.io` and `docs.aedp.io` pointing to VPS | Gari | 1 | `infra` |
+| S10-03 | Stage 2 deployment: `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d` on VPS; Caddy auto-provisions SSL; smoke test all endpoints | Gari | 3 | `infra` |
+| S10-04 | Historical data backfill on VPS: trigger Airflow DAGs to load 1 year of EOD data for all 7 exchanges; verify data in production PostgreSQL | Dev | 3 | `pipe` |
+| S10-05 | GitHub Actions CD pipeline: on merge to `main`, SSH to VPS, `git pull`, `docker compose up -d --build`; zero-downtime via Compose rolling update | Gari | 3 | `infra` |
+| S10-06 | Docusaurus portal: project setup, deployed to `docs.aedp.io` (GitHub Pages or Docusaurus static build served by Caddy on VPS) | Dev | 3 | `devportal` |
+| S10-07 | Quickstart guide: "Get your first African market price in 5 minutes" — signup → API key → first call, Python + cURL examples | Dev | 3 | `devportal` |
+| S10-08 | Redoc API reference: embedded in portal, auto-updated from OpenAPI spec on every `main` merge | Dev | 2 | `devportal` |
+| S10-09 | Endpoint guides: one page per endpoint group (instruments, prices, corporate actions, FX, issuers) | Dev | 3 | `devportal` |
+| S10-10 | Sandbox API keys: dedicated `sandbox` tier with synthetic data, no quota consumption, clearly labelled in docs | Dev | 2 | `devportal` |
+| S10-11 | VPS backup: daily `pg_dump` to MinIO on VPS + weekly sync to Backblaze B2 (`$0.006/GB`) via `rclone` cron | Gari | 2 | `infra` |
 
-**Total: 23 points**
-**Exit criteria:** Portal live at public URL. New team member (not involved in building it) completes quickstart in ≤ 10 minutes. Sandbox returns data for all 7 exchanges.
+**Total: 27 points**
+
+**Exit criteria:**
+- `https://api.aedp.io/health` returns 200 with valid SSL certificate
+- `https://docs.aedp.io` loads the developer portal
+- A developer not on the team completes the quickstart in ≤ 10 minutes
+- 1 year of historical EOD data confirmed in production PostgreSQL
+- Daily backup runs and a test restore succeeds
+- CD pipeline deploys a dummy commit to VPS without manual steps
 
 ---
 
@@ -252,42 +297,71 @@
 
 ---
 
-## Sprint 12 — Hardening, Monitoring & Phase 1 Launch (Weeks 23–24)
+## Sprint 12 — Hardening, Launch & Stage 3 Migration Prep (Weeks 23–24)
 
-**Sprint goal:** Platform is production-ready. Monitoring is comprehensive. Public launch of developer portal and free tier.
+**Sprint goal:** VPS is hardened and production-stable. Public launch announced. Stage 3 (AWS) Terraform is written and validated locally — ready to apply when the first paying customer arrives, not before.
+
+> **Infrastructure milestone:** This sprint prepares the Stage 2 → Stage 3 migration without executing it. Terraform is written now while everything is fresh. When the trigger event fires (first paying customer or SLA commitment), Stage 3 deploys in one engineering day.
 
 | # | Issue | Owner | Points | Label |
 |---|---|---|---|---|
-| S12-01 | Prometheus + Grafana deployment: metrics scraping from all services | Platform | 3 | `monitoring` |
-| S12-02 | Grafana dashboards: pipe health, data freshness, API latency (p50/p95/p99), error rate, active API keys | Platform | 5 | `monitoring` |
-| S12-03 | PagerDuty integration: critical alerts (data freshness, API error rate > 1%, Kafka consumer lag) | Platform | 2 | `monitoring` |
-| S12-04 | Load test: k6 load test against all API endpoints at 2× expected free-tier volume. Fix any bottlenecks. | Platform | 3 | `infra` |
-| S12-05 | Staging environment: replicate full stack in `staging` AWS account, deploy and smoke test | Platform | 3 | `infra` |
-| S12-06 | Production environment: deploy to `prod` AWS account from staging-validated config | Platform | 3 | `infra` |
-| S12-07 | Production data backfill: load 1 year of historical EOD prices for all 7 exchanges | Data | 3 | `pipe` |
-| S12-08 | Public launch: announce developer portal and free tier to target communities | PO | 2 | `docs` |
-| S12-09 | Phase 1 retrospective: document what was built, what was skipped, lessons learned | Tech Lead | 1 | `docs` |
+| S12-01 | Grafana production dashboards on VPS: pipe health, data freshness per exchange, API latency (p50/p95/p99), error rate, active keys, Redpanda consumer lag | Gari | 5 | `monitoring` |
+| S12-02 | Alerting via Grafana → email: data freshness >26h, API error rate >1%, Redpanda consumer lag >1000, VPS disk >80% | Gari | 2 | `monitoring` |
+| S12-03 | Load test on VPS: `k6` at 2× expected free-tier concurrent load; identify and fix any bottlenecks (query optimisation, Redis caching, connection pooling) | Gari | 3 | `infra` |
+| S12-04 | VPS hardening: `fail2ban`, unattended security upgrades, Docker log rotation, swap space configured, resource limits on all containers | Gari | 2 | `infra` |
+| S12-05 | Stage 3 Terraform (write, do not apply): AWS VPC, RDS PostgreSQL, ElastiCache, S3, ECS Fargate for API + Airflow, ALB — in `infrastructure/` directory; validated with `terraform plan` pointing at a sandbox AWS account | Gari | 5 | `infra` |
+| S12-06 | Stage 3 migration runbook: step-by-step doc in `docs/decisions/` for the VPS → AWS migration (pg_dump, S3 sync, env var changes, ECS deploy, DNS cutover, rollback plan) | Gari | 2 | `docs` |
+| S12-07 | Public launch: announce developer portal and free tier to African fintech communities (Twitter/X, LinkedIn, relevant Slack groups, African fintech newsletters) | Dev | 2 | `docs` |
+| S12-08 | Phase 1 retrospective: what was built vs planned, velocity actual vs target, what to change for Phase 2 | Gari | 1 | `docs` |
 
-**Total: 25 points**
-**Exit criteria:** Production deployed. 1 year of historical data loaded. Developer portal publicly announced. ≥ 10 external developer API keys issued within 1 week of launch.
+**Total: 22 points**
+
+**Exit criteria:**
+- All Grafana dashboards green for 5 consecutive days
+- `k6` load test passes at 2× free-tier load with p99 latency < 500ms
+- `terraform plan` runs without errors (not applied)
+- Stage 3 runbook reviewed by both developers
+- Public launch announcement posted
+- ≥ 10 external developer API keys issued within 1 week of launch announcement
 
 ---
 
 ## Phase 1 Summary
 
-| Sprint | Theme | Key Deliverables | Points |
-|---|---|---|---|
-| S0 | Foundation | Dev environment, CI/CD, AWS | 17 |
-| S1 | Core infra | VPC, RDS, S3, Kafka, Redis | 22 |
-| S2 | Auth & Gateway | Kong, Auth0, Airflow | 23 |
-| S3 | Instrument Pipe (JSE/NGX) | 2 exchange security masters | 20 |
-| S4 | Instrument Pipe (5 exchanges) + FX | Full instrument master + FX rates | 23 |
-| S5 | Market Data Pipe | EOD prices all 7 exchanges | 24 |
-| S6 | Corporate Actions Pipe | Dividends, splits, adjusted prices | 27 |
-| S7 | REST API v0.1 | All core endpoints live | 22 |
-| S8 | Auth & Rate Limiting | Tiered access, self-serve keys | 20 |
-| S9 | Identity Resolution | Issuer master, cross-market links | 24 |
-| S10 | Developer Portal | Public portal, sandbox, quickstart | 23 |
-| S11 | Python SDK | `pip install aedp` works | 24 |
-| S12 | Launch | Production deploy, monitoring | 25 |
-| **Total** | | | **294 points** |
+| Sprint | Theme | Infrastructure Stage | Key Deliverables | Points |
+|---|---|---|---|---|
+| S0 | Foundation | Local ($0) | Docker Compose, CI/CD, `.env.example` | 17 |
+| S1 | Local stack hardening | Local ($0) | DB schema, migrations, Kafka topics, MinIO, end-to-end smoke test | 20 |
+| S2 | Auth, rate limiting & Airflow | Local ($0) | API keys, `slowapi`, Airflow DAG template, schema validation | 19 |
+| S3 | Instrument Pipe (JSE/NGX) | Local ($0) | 2 exchange security masters | 20 |
+| S4 | Instrument Pipe (5 exchanges) + FX | Local ($0) | Full instrument master + FX rates | 23 |
+| S5 | Market Data Pipe | Local ($0) | EOD prices all 7 exchanges | 24 |
+| S6 | Corporate Actions Pipe | Local ($0) | Dividends, splits, adjusted prices | 27 |
+| S7 | REST API v0.1 | Local ($0) | All core endpoints live | 22 |
+| S8 | Auth polish & analytics | Local ($0) | Tier enforcement, internal dashboards, security review | 17 |
+| S9 | Identity Resolution | Local ($0) | Issuer master, cross-market links | 24 |
+| S10 | Developer Portal + **Stage 2 deploy** | **VPS (~$10/mo)** | Hetzner VPS live, Caddy + SSL, portal public, CD pipeline | 27 |
+| S11 | Python SDK | VPS (~$10/mo) | `pip install aedp` on PyPI | 24 |
+| S12 | Hardening, launch & **Stage 3 prep** | VPS + Terraform ready | Monitoring hardened, public launch, AWS Terraform written | 22 |
+| **Total** | | | | **286 points** |
+
+### Infrastructure Cost Profile
+
+```
+Sprints 0–9  (weeks 1–18):  $0/month        ← 100% local Docker Compose
+Sprint 10    (week 19):      ~$10/month      ← Hetzner CX32 VPS + domain
+Sprints 11+  (Phase 2):      ~$10/month      ← VPS until first paying customer
+Phase 2 trigger event:       ~$300-500/month ← AWS (Terraform already written in S12)
+```
+
+### Stage 3 Migration Readiness Checklist (completed by end of Sprint 12)
+
+- [ ] `infrastructure/` Terraform written and `terraform plan` validated
+- [ ] Stage 3 migration runbook documented
+- [ ] All connection strings in `.env.example` show Stage 3 values
+- [ ] No hardcoded localhost references in any service code
+- [ ] All services pass health checks (required by ECS Fargate)
+- [ ] `pg_dump` backup tested and restore verified
+- [ ] MinIO → S3 sync tested with `aws s3 sync` against a real S3 bucket
+
+When a paying customer arrives, Stage 3 deployment is **one engineering day**, not a sprint.

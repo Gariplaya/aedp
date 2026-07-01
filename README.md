@@ -44,7 +44,8 @@ AEDP is purpose-built to complement AELP (African Exchanges Linkage Project), th
 | [Strategy: Monetization](docs/strategy/monetization.md) | Revenue streams and monetization roadmap |
 | [Architecture: Overview](docs/architecture/overview.md) | Five-layer architecture, data flow, system design |
 | [Architecture: Data Pipelines](docs/architecture/data-pipelines.md) | The 11 data pipes and data fabric services |
-| [Architecture: Tech Stack](docs/architecture/tech-stack.md) | Technology decisions and rationale |
+| [Architecture: Tech Stack](docs/architecture/tech-stack.md) | Technology decisions and rationale per infrastructure stage |
+| [Architecture: Infrastructure Stages](docs/architecture/infrastructure-stages.md) | Four-stage migration plan: Local → VPS → AWS → Scale |
 | [Roadmap: Phased Plan](docs/roadmap/phased-roadmap.md) | Four phases from fabric to scale |
 | [Risks: Risk Register](docs/risks/risk-register.md) | Risks, likelihood, impact, and mitigations |
 
